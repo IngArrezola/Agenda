@@ -8,34 +8,31 @@
 
   <!-- Vista previa al compartir el enlace -->
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="HogarApp" />
   <meta property="og:title" content="HogarApp" />
   <meta property="og:description" content="Avisos, despensa semanal y pendientes del hogar." />
-  <meta id="og-image" property="og:image" content="./img/HogarApp.jpeg" />
+  <meta property="og:url" content="https://ingarrezola.github.io/Agenda/" />
+  <meta property="og:image" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
+  <meta property="og:image:secure_url" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:alt" content="HogarApp" />
+
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="HogarApp" />
   <meta name="twitter:description" content="Avisos, despensa semanal y pendientes del hogar." />
-  <meta id="twitter-image" name="twitter:image" content="./img/HogarApp.jpeg" />
+  <meta name="twitter:image" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
 
   <link
     id="favicon-casita"
     rel="icon"
     type="image/jpeg"
-    href="./img/HogarApp.jpeg"
+    href="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg"
   />
   <link
     id="apple-touch-icon"
     rel="apple-touch-icon"
-    href="./img/HogarApp.jpeg"
+    href="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg"
   />
-  <script>
-    (function configurarImagenCompartir() {
-      const urlImagen = new URL('./img/HogarApp.jpeg', window.location.href).href;
-      const ogImg = document.getElementById('og-image');
-      const twImg = document.getElementById('twitter-image');
-      if (ogImg) ogImg.setAttribute('content', urlImagen);
-      if (twImg) twImg.setAttribute('content', urlImagen);
-    })();
-  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -318,7 +315,7 @@
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
         <img
-          src="./img/HogarApp.jpeg"
+          src="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg"
           alt="HogarApp"
           onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
         />
@@ -1017,11 +1014,11 @@
 
     (function initPwa() {
       if (location.protocol === 'https:') {
-        const iconUrl = new URL('./img/HogarApp.jpeg', window.location.href).href;
+        const iconUrl = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
         const manifest = {
           name: 'HogarApp',
           short_name: 'HogarApp',
-          start_url: '.',
+          start_url: 'https://ingarrezola.github.io/Agenda/',
           display: 'standalone',
           background_color: '#0f172a',
           theme_color: '#0f172a',
