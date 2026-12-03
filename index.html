@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Hogar & Despensa</title>
+  <link
+    id="favicon-casita"
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M12 30L32 14l20 16v22H12V30z' fill='none' stroke='%234ade80' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M24 38h16l-2 10H26l-2-10z' fill='%2322c55e'/%3E%3C/svg%3E"
+  />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --border: #334155;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 68px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      display: grid;
+      place-items: center;
+      color: #4ade80;
+      flex-shrink: 0;
+    }
+    header h1 { margin: 0; font-size: 0.98rem; }
+    .sub { font-size: 0.74rem; color: var(--muted); }
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #0f172a;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.warn { background: var(--warn); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.completado {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .btn.sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 7px; }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: girar 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes girar {
+      to { transform: rotate(360deg); }
+    }
+    .check-pop {
+      display: inline-block;
+      animation: popCheck 0.32s ease;
+    }
+    @keyframes popCheck {
+      0% { transform: scale(0.4); opacity: 0; }
+      70% { transform: scale(1.25); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .card-salida {
+      overflow: hidden;
+      opacity: 0;
+      max-height: 0;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin-bottom: 0 !important;
+      border-width: 0 !important;
+      transform: translateX(16px) scale(0.97);
+      transition: opacity 0.26s ease, max-height 0.3s ease, padding 0.3s ease, margin 0.3s ease, transform 0.26s ease;
+    }
+
+    main { padding: 10px 14px; max-width: 540px; margin: 0 auto; }
+    .lista-scroll {
+      max-height: 56vh;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 transparent;
+    }
+    .lista-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .lista-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .card.compacta {
+      padding: 8px 10px;
+      margin-bottom: 6px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row.no-wrap { flex-wrap: nowrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .b-pend { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .b-ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .b-ing { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .b-gas { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .stepper input {
+      border: none;
+      background: transparent;
+      text-align: center;
+      padding: 8px 6px;
+      font-size: 1rem;
+      -moz-appearance: textfield;
+    }
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .stepper-btns {
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      background: var(--card-2);
+    }
+    .stepper-btns button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #4ade80;
+      font-size: 0.65rem;
+      line-height: 1;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+    .stepper-btns button:first-child {
+      border-bottom: 1px solid var(--border);
+    }
+    .stepper-btns button:active {
+      background: rgba(34, 197, 94, 0.2);
+    }
+
+    .full { grid-column: 1 / -1; }
+    .item-check { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+    .item-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+    .prod-texto { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    nav.bottom {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 10;
+    }
+    nav.bottom button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 9px 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    nav.bottom button.active { color: var(--text); border-top: 2px solid var(--accent); background: rgba(255, 255, 255, 0.03); }
+    .toast {
+      position: fixed;
+      top: 58px; left: 50%; transform: translateX(-50%);
+      background: var(--card-2);
+      border: 1px solid var(--info);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      z-index: 30;
+      display: none;
+      white-space: nowrap;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20h14V9.5"></path>
+          <path d="M9 14h6"></path>
+          <path d="M10 14l1 4h3l1-4"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Hogar & Despensa</h1>
+        <div class="sub" id="estadoSync">Cargando...</div>
+      </div>
+    </div>
+    <button class="btn secondary sm" onclick="cargarEstado(true)">Actualizar</button>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main>
+    <!-- VISTA 1: AVISOS -->
+    <section id="vista-avisos">
+      <div id="listaMovimientos" class="lista-scroll"></div>
+    </section>
+
+    <!-- VISTA 2: DESPENSA SEMANAL -->
+    <section id="vista-despensa" class="hidden">
+      <div class="card compacta">
+        <div class="row" style="margin-bottom:8px;">
+          <strong style="font-size:0.9rem;">Lista Semanal</strong>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="prodNombre">Producto</label>
+            <input
+              id="prodNombre"
+              type="text"
+              placeholder="Ej. Leche, Tortillas"
+              oninput="this.value = capitalizarPalabras(this.value)"
+            />
+          </div>
+          <div class="field">
+            <label for="prodCantidad">Cantidad</label>
+            <input id="prodCantidad" type="text" value="" placeholder="Cantidad" />
+          </div>
+          <button id="btnAgregarDespensa" class="btn full" onclick="agregarItem()">Agregar</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <button class="btn secondary sm" id="filtroPend" onclick="setFiltroDespensa('Pendiente')">Pendientes</button>
+      </div>
+
+      <div id="listaDespensa" class="lista-scroll"></div>
+    </section>
+
+    <!-- VISTA 3: AGENDA -->
+    <section id="vista-reglas" class="hidden">
+      <div class="card compacta">
+        <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Agenda</strong>
+        <div class="form-grid">
+          <div class="field">
+            <label for="reglaConcepto">Servicio</label>
+            <input
+              id="reglaConcepto"
+              type="text"
+              placeholder="Ej. Pagar Luz"
+              oninput="this.value = capitalizarPalabras(this.value)"
+            />
+          </div>
+          <div class="field">
+            <label for="reglaTipo">Tipo</label>
+            <select id="reglaTipo">
+              <option value="Gasto">Gasto</option>
+              <option value="Ingreso">Ingreso</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="reglaDia">Día</label>
+            <input id="reglaDia" type="text" placeholder="" />
+          </div>
+          <div class="field">
+            <label for="reglaAviso">Días Aviso Previo</label>
+            <div class="stepper">
+              <input id="reglaAviso" type="number" value="" min="0" max="30" placeholder="" />
+              <div class="stepper-btns">
+                <button type="button" aria-label="Subir días" onclick="ajustarDiasAviso(1)">▲</button>
+                <button type="button" aria-label="Bajar días" onclick="ajustarDiasAviso(-1)">▼</button>
+              </div>
+            </div>
+          </div>
+          <button id="btnGuardarRegla" class="btn full" onclick="guardarRegla()">Guardar Agenda</button>
+        </div>
+      </div>
+
+      <div id="listaReglas" class="lista-scroll"></div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button id="tab-avisos" class="active" onclick="cambiarTab('avisos')">
+      <span>Avisos</span>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="#fbbf24" fill="rgba(251,191,36,0.22)"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#f97316"></path>
+      </svg>
+    </button>
+    <button id="tab-despensa" onclick="cambiarTab('despensa')">
+      <span>Despensa</span>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="20" r="1.7" fill="#4ade80" stroke="#4ade80"></circle>
+        <circle cx="18" cy="20" r="1.7" fill="#38bdf8" stroke="#38bdf8"></circle>
+        <path d="M2 3h3l2.4 11.5a2 2 0 0 0 2 1.5h8.8a2 2 0 0 0 1.95-1.55L22 7H6.2" stroke="#38bdf8"></path>
+        <path d="M9 7h9l-1 5H10" stroke="#4ade80" fill="rgba(74,222,128,0.18)"></path>
+      </svg>
+    </button>
+    <button id="tab-reglas" onclick="cambiarTab('reglas')">
+      <span>Agenda</span>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2.5" stroke="#c084fc" fill="rgba(192,132,252,0.16)"></rect>
+        <path d="M9 2h6v3H9z" stroke="#f472b6" fill="rgba(244,114,182,0.25)"></path>
+        <line x1="8.5" y1="10.5" x2="15.5" y2="10.5" stroke="#4ade80"></line>
+        <line x1="8.5" y1="14" x2="15.5" y2="14" stroke="#38bdf8"></line>
+        <line x1="8.5" y1="17.5" x2="13" y2="17.5" stroke="#fbbf24"></line>
+      </svg>
+    </button>
+  </nav>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwd8FzKFVhbq382FE089_DXkNzWeKCGfNRIFjx_W8zJnIlFimDmbfc0gPzW4avwuiVq7A/exec';
+    const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
+    let estadoApp = { movimientos: [], reglas: [], despensa: [], semanaActual: '' };
+    let filtroDespensa = 'Pendiente';
+    let reglaEditandoFila = null;
+    const filasRecienCompletadas = new Set();
+
+    function getApiUrl() {
+      return API_URL;
+    }
+
+    function capitalizarPalabras(texto) {
+      return String(texto || '').replace(/(^|\s+)([a-záéíóúñü])/gi, (match, espacio, letra) => {
+        return espacio + letra.toUpperCase();
+      });
+    }
+
+    function mostrarToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function ajustarDiasAviso(delta) {
+      const input = document.getElementById('reglaAviso');
+      const min = Number(input.min || 0);
+      const max = Number(input.max || 30);
+      const actual = parseInt(input.value, 10);
+      const base = isNaN(actual) ? (delta > 0 ? -1 : 1) : actual;
+      const siguiente = Math.min(max, Math.max(min, base + delta));
+      input.value = siguiente;
+    }
+
+    function cambiarTab(tab) {
+      ['avisos', 'despensa', 'reglas'].forEach(t => {
+        document.getElementById('vista-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+    }
+
+    async function apiGet(params = {}) {
+      const base = getApiUrl();
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${base}?${qs}`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Error de API');
+      return data;
+    }
+
+    async function apiPost(payload) {
+      const base = getApiUrl();
+      const res = await fetch(base, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Error al guardar');
+      return data;
+    }
+
+    async function cargarEstado(forzarRed = false) {
+      const cached = localStorage.getItem(STORAGE_CACHE_KEY);
+      if (cached && !forzarRed) {
+        estadoApp = JSON.parse(cached);
+        renderTodo();
+      }
+      try {
+        document.getElementById('estadoSync').textContent = 'Sincronizando...';
+        const data = await apiGet({ action: 'estado' });
+        estadoApp = data;
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        document.getElementById('estadoSync').textContent = `Actualizado · Hoy ${data.hoy}`;
+        renderTodo();
+      } catch (err) {
+        document.getElementById('estadoSync').textContent = cached ? 'Modo caché (sin red)' : 'Sin conexión';
+        mostrarToast(err.message);
+      }
+    }
+
+    function renderTodo() {
+      renderMovimientos();
+      renderDespensa();
+      renderReglas();
+    }
+
+    function renderMovimientos() {
+      const movs = (estadoApp.movimientos || []).filter(m => m.estado === 'Pendiente');
+      const cont = document.getElementById('listaMovimientos');
+      if (!movs.length) {
+        cont.innerHTML = `<div class="card compacta sub">No hay avisos pendientes. Crea un registro en Agenda.</div>`;
+        return;
+      }
+
+      cont.innerHTML = movs.map(m => {
+        const esIngreso = String(m.tipo || '').toLowerCase() === 'ingreso';
+        const estadoFinal = esIngreso ? 'Recibido' : 'Pagado';
+        const textoBotonAccion = esIngreso ? 'Recibido' : 'Pagado';
+        const conceptoEscapado = encodeURIComponent(m.concepto);
+
+        return `
+          <div class="card compacta">
+            <div class="row" style="margin-bottom:4px;">
+              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                <span class="badge ${esIngreso ? 'b-ing' : 'b-gas'}">${m.tipo}</span>
+                <span class="badge b-pend">Pendiente</span>
+                <strong style="font-size:0.88rem;">${m.concepto}</strong>
+              </div>
+              <button id="btn-mov-${m.fila}" class="btn sm" onclick="cambiarEstadoMov(${m.fila}, '${estadoFinal}', '${conceptoEscapado}', this)">${textoBotonAccion}</button>
+            </div>
+            <div class="sub">
+              Fecha: <b>${m.fechaEvento}</b> · Aviso Desde: ${m.fechaAviso || '-'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function enviarReglaAAvisos(regla, btnEl) {
+      const mes = (estadoApp.hoy && estadoApp.hoy.slice(0, 7)) || new Date().toISOString().slice(0, 7);
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<span class="spinner"></span>`;
+      }
+      try {
+        const res = await apiPost({
+          action: 'enviarReglaAAvisos',
+          mes,
+          fila: regla.fila,
+          regla
+        });
+        estadoApp.movimientos = res.movimientos || [];
+        estadoApp.reglas = res.reglas || [];
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        renderMovimientos();
+        renderReglas();
+        cambiarTab('avisos');
+        mostrarToast(`"${regla.concepto}" enviada a Avisos`);
+      } catch (e) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = 'Enviar a Avisos';
+        }
+        mostrarToast(e.message);
+      }
+    }
+
+    async function cambiarEstadoMov(fila, estado, conceptoCodificado, btnEl) {
+      const concepto = decodeURIComponent(conceptoCodificado || '');
+      if (btnEl && estado !== 'Pendiente') {
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<span class="spinner"></span>`;
+      }
+      try {
+        const res = await apiPost({ action: 'marcarEstado', fila, estado, concepto });
+        if (estado !== 'Pendiente') {
+          filasRecienCompletadas.add(fila);
+          if (btnEl) {
+            btnEl.className = 'btn completado sm';
+            btnEl.innerHTML = `<span class="check-pop">✓</span> Listo`;
+          }
+          await new Promise(r => setTimeout(r, 420));
+        } else {
+          filasRecienCompletadas.delete(fila);
+        }
+        estadoApp.movimientos = res.movimientos;
+        if (res.reglas) estadoApp.reglas = res.reglas;
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        renderMovimientos();
+        renderReglas();
+        mostrarToast('Completado');
+      } catch (e) {
+        renderMovimientos();
+        mostrarToast(e.message);
+      }
+    }
+
+    function setFiltroDespensa() {
+      filtroDespensa = 'Pendiente';
+      renderDespensa();
+    }
+
+    function renderDespensa() {
+      const todos = estadoApp.despensa || [];
+      const items = todos.filter(i => i.estado !== 'Comprado');
+
+      const cont = document.getElementById('listaDespensa');
+      if (!items.length) {
+        cont.innerHTML = `<div class="card compacta sub">No hay productos pendientes.</div>`;
+        return;
+      }
+
+      cont.innerHTML = items.map(it => {
+        const prodCapitalizado = capitalizarPalabras(it.producto);
+        const cantTexto = it.cantidad ? ` <span class="sub">(${it.cantidad})</span>` : '';
+        return `
+          <div id="item-desp-${it.fila}" class="card compacta row no-wrap">
+            <label class="item-check">
+              <input type="checkbox" onchange="marcarYBorrarItem(${it.fila}, this)" />
+              <span class="prod-texto"><b>${prodCapitalizado}</b>${cantTexto}</span>
+            </label>
+            <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarItem(${it.fila}, this)">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function marcarYBorrarItem(fila, checkboxEl) {
+      if (!checkboxEl.checked) return;
+      checkboxEl.disabled = true;
+      const tarjeta = document.getElementById(`item-desp-${fila}`);
+      if (tarjeta) {
+        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
+        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
+        await new Promise(r => setTimeout(r, 280));
+      }
+      const semana = estadoApp.semanaActual || '';
+      try {
+        const res = await apiPost({ action: 'eliminarItemDespensa', fila, semana });
+        estadoApp.despensa = res.despensa;
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        renderDespensa();
+        mostrarToast('Producto completado y eliminado');
+      } catch (e) {
+        if (tarjeta) tarjeta.classList.remove('card-salida');
+        checkboxEl.checked = false;
+        checkboxEl.disabled = false;
+        mostrarToast(e.message);
+      }
+    }
+
+    async function agregarItem() {
+      const productoRaw = document.getElementById('prodNombre').value.trim();
+      const producto = capitalizarPalabras(productoRaw);
+      if (!producto) return mostrarToast('Escribe un producto');
+      const btn = document.getElementById('btnAgregarDespensa');
+      const semana = estadoApp.semanaActual || '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Guardando...`;
+      }
+      try {
+        const res = await apiPost({
+          action: 'agregarItemDespensa',
+          semana,
+          item: {
+            producto,
+            categoria: 'General',
+            cantidad: document.getElementById('prodCantidad').value.trim(),
+            frecuente: false
+          }
+        });
+        estadoApp.despensa = res.despensa;
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        document.getElementById('prodNombre').value = '';
+        document.getElementById('prodCantidad').value = '';
+        renderDespensa();
+        if (btn) {
+          btn.className = 'btn completado full';
+          btn.innerHTML = `<span class="check-pop">✓</span> Agregado`;
+          await new Promise(r => setTimeout(r, 380));
+        }
+        mostrarToast('Agregado a la despensa');
+      } catch (e) {
+        mostrarToast(e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.className = 'btn full';
+          btn.innerHTML = 'Agregar';
+        }
+      }
+    }
+
+    async function borrarItem(fila, btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      const tarjeta = document.getElementById(`item-desp-${fila}`);
+      if (tarjeta) {
+        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
+        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
+        await new Promise(r => setTimeout(r, 280));
+      }
+      const semana = estadoApp.semanaActual || '';
+      try {
+        const res = await apiPost({ action: 'eliminarItemDespensa', fila, semana });
+        estadoApp.despensa = res.despensa;
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        renderDespensa();
+        mostrarToast('Eliminado');
+      } catch (e) {
+        if (tarjeta) tarjeta.classList.remove('card-salida');
+        if (btnEl) btnEl.disabled = false;
+        mostrarToast(e.message);
+      }
+    }
+
+    function renderReglas() {
+      const reglas = estadoApp.reglas || [];
+      const cont = document.getElementById('listaReglas');
+      if (!reglas.length) {
+        cont.innerHTML = '';
+        return;
+      }
+
+      cont.innerHTML = reglas.map((r, idx) => `
+        <div class="card compacta row">
+          <div>
+            <strong style="font-size:0.88rem;">${r.concepto}</strong> <span class="badge ${r.tipo === 'Ingreso' ? 'b-ing' : 'b-gas'}">${r.tipo}</span>
+            <div class="sub">Día: <b>${r.reglaDia}</b> · Aviso: ${r.diasAviso}d antes</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="btn-enviar-regla-${idx}" class="btn sm" onclick='enviarReglaAAvisos(${JSON.stringify(r)}, this)'>Enviar a Avisos</button>
+            <button class="btn secondary sm" onclick='prepararEdicionRegla(${JSON.stringify(r)})'>Editar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function limpiarCamposAgenda() {
+      reglaEditandoFila = null;
+      document.getElementById('reglaConcepto').value = '';
+      document.getElementById('reglaTipo').value = 'Gasto';
+      document.getElementById('reglaDia').value = '';
+      document.getElementById('reglaAviso').value = '';
+    }
+
+    function prepararEdicionRegla(r) {
+      reglaEditandoFila = r.fila;
+      document.getElementById('reglaConcepto').value = capitalizarPalabras(r.concepto);
+      document.getElementById('reglaTipo').value = r.tipo;
+      document.getElementById('reglaDia').value = r.reglaDia;
+      document.getElementById('reglaAviso').value = r.diasAviso;
+      mostrarToast('Editando: ' + r.concepto);
+    }
+
+    async function guardarRegla() {
+      const concepto = capitalizarPalabras(document.getElementById('reglaConcepto').value.trim());
+      if (!concepto) return mostrarToast('Falta el servicio');
+      const btn = document.getElementById('btnGuardarRegla');
+      const mes = (estadoApp.hoy && estadoApp.hoy.slice(0, 7)) || new Date().toISOString().slice(0, 7);
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Guardando...`;
+      }
+      try {
+        const res = await apiPost({
+          action: 'guardarRegla',
+          mes,
+          regla: {
+            fila: reglaEditandoFila,
+            concepto,
+            tipo: document.getElementById('reglaTipo').value,
+            reglaDia: document.getElementById('reglaDia').value.trim() || '1',
+            diasAviso: Number(document.getElementById('reglaAviso').value || 0),
+            activo: 'SI'
+          }
+        });
+        estadoApp.reglas = res.reglas || [];
+        estadoApp.movimientos = res.movimientos || [];
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        limpiarCamposAgenda();
+        renderReglas();
+        renderMovimientos();
+        cambiarTab('avisos');
+        mostrarToast('Agenda enviada a Avisos');
+      } catch (e) {
+        mostrarToast(e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = 'Guardar Agenda';
+        }
+      }
+    }
+
+    (function initPwa() {
+      if (location.protocol === 'https:') {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0f172a"/><path d="M12 30L32 14l20 16v22H12V30z" fill="none" stroke="#4ade80" stroke-width="4" stroke-linejoin="round"/><path d="M24 38h16l-2 10H26l-2-10z" fill="#22c55e"/></svg>`;
+        const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
+        const manifest = {
+          name: 'Hogar & Despensa',
+          short_name: 'HogarApp',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [{ src: iconUrl, sizes: '192x192 512x512', type: 'image/svg+xml' }]
+        };
+        const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(mBlob);
+        document.head.appendChild(link);
+
+        if ('serviceWorker' in navigator) {
+          const swCode = `
+            self.addEventListener('install', e => self.skipWaiting());
+            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', event => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                fetch(event.request).catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      }
+    })();
+
+    (function init() {
+      cargarEstado(false);
+    })();
+  </script>
+</body>
+</html>
