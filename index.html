@@ -4,13 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Hogar & Despensa</title>
+  <title>HogarApp</title>
+
+  <!-- Vista previa al compartir el enlace -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="HogarApp" />
+  <meta property="og:description" content="Avisos, despensa semanal y pendientes del hogar." />
+  <meta id="og-image" property="og:image" content="./img/HogarApp.jpeg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="HogarApp" />
+  <meta name="twitter:description" content="Avisos, despensa semanal y pendientes del hogar." />
+  <meta id="twitter-image" name="twitter:image" content="./img/HogarApp.jpeg" />
+
   <link
     id="favicon-casita"
     rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M12 30L32 14l20 16v22H12V30z' fill='none' stroke='%234ade80' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M24 38h16l-2 10H26l-2-10z' fill='%2322c55e'/%3E%3C/svg%3E"
+    type="image/jpeg"
+    href="./img/HogarApp.jpeg"
   />
+  <link
+    id="apple-touch-icon"
+    rel="apple-touch-icon"
+    href="./img/HogarApp.jpeg"
+  />
+  <script>
+    (function configurarImagenCompartir() {
+      const urlImagen = new URL('./img/HogarApp.jpeg', window.location.href).href;
+      const ogImg = document.getElementById('og-image');
+      const twImg = document.getElementById('twitter-image');
+      if (ogImg) ogImg.setAttribute('content', urlImagen);
+      if (twImg) twImg.setAttribute('content', urlImagen);
+    })();
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -53,8 +78,8 @@
       min-width: 0;
     }
     .brand-icon {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 9px;
       background: rgba(34, 197, 94, 0.16);
       border: 1px solid rgba(34, 197, 94, 0.4);
@@ -62,6 +87,13 @@
       place-items: center;
       color: #4ade80;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     header h1 { margin: 0; font-size: 0.98rem; }
     .sub { font-size: 0.74rem; color: var(--muted); }
@@ -247,21 +279,22 @@
       background: var(--card);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       z-index: 10;
     }
     nav.bottom button {
       background: none;
       border: none;
       color: var(--muted);
-      padding: 9px 4px;
-      font-size: 0.78rem;
+      padding: 9px 2px;
+      font-size: 0.73rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 3px;
     }
     nav.bottom button.active { color: var(--text); border-top: 2px solid var(--accent); background: rgba(255, 255, 255, 0.03); }
     .toast {
@@ -284,7 +317,12 @@
   <header>
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <img
+          src="./img/HogarApp.jpeg"
+          alt="HogarApp"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+        />
+        <svg style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 10.5L12 3l9 7.5"></path>
           <path d="M5 9.5V20h14V9.5"></path>
           <path d="M9 14h6"></path>
@@ -292,7 +330,7 @@
         </svg>
       </div>
       <div>
-        <h1>Hogar & Despensa</h1>
+        <h1>HogarApp</h1>
         <div class="sub" id="estadoSync">Cargando...</div>
       </div>
     </div>
@@ -380,41 +418,72 @@
 
       <div id="listaReglas" class="lista-scroll"></div>
     </section>
+
+    <!-- VISTA 4: PENDIENTES -->
+    <section id="vista-pendientes" class="hidden">
+      <div class="card compacta">
+        <div class="row" style="margin-bottom:8px;">
+          <strong style="font-size:0.9rem;">Pendientes</strong>
+        </div>
+
+        <div class="form-grid">
+          <div class="field full">
+            <label for="pendienteTexto">Pendiente</label>
+            <input
+              id="pendienteTexto"
+              type="text"
+              placeholder="Escribe un pendiente..."
+              oninput="this.value = capitalizarPalabras(this.value)"
+            />
+          </div>
+          <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
+        </div>
+      </div>
+
+      <div id="listaPendientes" class="lista-scroll"></div>
+    </section>
   </main>
 
   <nav class="bottom">
     <button id="tab-avisos" class="active" onclick="cambiarTab('avisos')">
-      <span>Avisos</span>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="#fbbf24" fill="rgba(251,191,36,0.22)"></path>
         <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#f97316"></path>
       </svg>
+      <span>Avisos</span>
     </button>
     <button id="tab-despensa" onclick="cambiarTab('despensa')">
-      <span>Despensa</span>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="9" cy="20" r="1.7" fill="#4ade80" stroke="#4ade80"></circle>
         <circle cx="18" cy="20" r="1.7" fill="#38bdf8" stroke="#38bdf8"></circle>
         <path d="M2 3h3l2.4 11.5a2 2 0 0 0 2 1.5h8.8a2 2 0 0 0 1.95-1.55L22 7H6.2" stroke="#38bdf8"></path>
         <path d="M9 7h9l-1 5H10" stroke="#4ade80" fill="rgba(74,222,128,0.18)"></path>
       </svg>
+      <span>Despensa</span>
     </button>
     <button id="tab-reglas" onclick="cambiarTab('reglas')">
-      <span>Agenda</span>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="5" y="4" width="14" height="17" rx="2.5" stroke="#c084fc" fill="rgba(192,132,252,0.16)"></rect>
         <path d="M9 2h6v3H9z" stroke="#f472b6" fill="rgba(244,114,182,0.25)"></path>
         <line x1="8.5" y1="10.5" x2="15.5" y2="10.5" stroke="#4ade80"></line>
         <line x1="8.5" y1="14" x2="15.5" y2="14" stroke="#38bdf8"></line>
         <line x1="8.5" y1="17.5" x2="13" y2="17.5" stroke="#fbbf24"></line>
       </svg>
+      <span>Agenda</span>
+    </button>
+    <button id="tab-pendientes" onclick="cambiarTab('pendientes')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="#38bdf8" fill="rgba(56,189,248,0.15)"></rect>
+        <path d="M8 12l2.2 2.2L16 9" stroke="#4ade80"></path>
+      </svg>
+      <span>Pendientes</span>
     </button>
   </nav>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwd8FzKFVhbq382FE089_DXkNzWeKCGfNRIFjx_W8zJnIlFimDmbfc0gPzW4avwuiVq7A/exec';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
-    let estadoApp = { movimientos: [], reglas: [], despensa: [], semanaActual: '' };
+    let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let reglaEditandoFila = null;
     let tempIdCounter = -1;
@@ -425,6 +494,7 @@
 
     function guardarCacheLocal() {
       try {
+        if (!Array.isArray(estadoApp.pendientes)) estadoApp.pendientes = [];
         localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
       } catch (_) {}
     }
@@ -458,7 +528,7 @@
     }
 
     function cambiarTab(tab) {
-      ['avisos', 'despensa', 'reglas'].forEach(t => {
+      ['avisos', 'despensa', 'reglas', 'pendientes'].forEach(t => {
         document.getElementById('vista-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
       });
@@ -514,13 +584,22 @@
     async function cargarEstado(forzarRed = false) {
       const cached = localStorage.getItem(STORAGE_CACHE_KEY);
       if (cached && !forzarRed) {
-        estadoApp = JSON.parse(cached);
+        const parsed = JSON.parse(cached);
+        estadoApp = {
+          ...estadoApp,
+          ...parsed,
+          pendientes: Array.isArray(parsed.pendientes) ? parsed.pendientes : []
+        };
         renderTodo();
       }
       try {
         document.getElementById('estadoSync').textContent = 'Sincronizando...';
         const data = await apiGet({ action: 'estado' });
-        estadoApp = data;
+        estadoApp = {
+          ...estadoApp,
+          ...data,
+          pendientes: Array.isArray(data.pendientes) ? data.pendientes : (estadoApp.pendientes || [])
+        };
         guardarCacheLocal();
         document.getElementById('estadoSync').textContent = `Actualizado · Hoy ${data.hoy}`;
         renderTodo();
@@ -534,6 +613,7 @@
       renderMovimientos();
       renderDespensa();
       renderReglas();
+      renderPendientes();
     }
 
     function renderMovimientos() {
@@ -747,6 +827,105 @@
       }
     }
 
+    function renderPendientes() {
+      const items = (estadoApp.pendientes || []).filter(p => p.estado !== 'Completado');
+      const cont = document.getElementById('listaPendientes');
+      if (!items.length) {
+        cont.innerHTML = `<div class="card compacta sub">No hay pendientes guardados.</div>`;
+        return;
+      }
+
+      cont.innerHTML = items.map(p => {
+        const textoCap = capitalizarPalabras(p.texto);
+        return `
+          <div id="item-pend-${p.fila}" class="card compacta row no-wrap">
+            <label class="item-check">
+              <input type="checkbox" onchange="marcarYBorrarPendiente(${p.fila}, this)" />
+              <span class="prod-texto"><b>${textoCap}</b></span>
+            </label>
+            <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarPendiente(${p.fila}, this)">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function agregarPendiente() {
+      const raw = document.getElementById('pendienteTexto').value.trim();
+      const texto = capitalizarPalabras(raw);
+      if (!texto) return mostrarToast('Escribe un pendiente');
+      const btn = document.getElementById('btnGuardarPendiente');
+      const filaTemp = tempIdCounter--;
+
+      estadoApp.pendientes = estadoApp.pendientes || [];
+      estadoApp.pendientes.unshift({
+        fila: filaTemp,
+        texto,
+        estado: 'Pendiente'
+      });
+      guardarCacheLocal();
+
+      document.getElementById('pendienteTexto').value = '';
+      renderPendientes();
+
+      if (btn) {
+        btn.className = 'btn completado full';
+        btn.innerHTML = `<span class="check-pop">✓</span> Guardado`;
+        setTimeout(() => {
+          btn.className = 'btn full';
+          btn.innerHTML = 'Guardar Pendiente';
+        }, 320);
+      }
+      mostrarToast('Pendiente guardado');
+
+      sincronizarFondo({
+        action: 'agregarPendiente',
+        pendiente: { texto }
+      });
+    }
+
+    async function marcarYBorrarPendiente(fila, checkboxEl) {
+      if (!checkboxEl.checked) return;
+      checkboxEl.disabled = true;
+      const tarjeta = document.getElementById(`item-pend-${fila}`);
+      if (tarjeta) {
+        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
+        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
+        await new Promise(r => setTimeout(r, 240));
+      }
+      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => p.fila !== fila);
+      guardarCacheLocal();
+      renderPendientes();
+      mostrarToast('Pendiente completado');
+
+      if (fila > 0) {
+        sincronizarFondo({
+          action: 'eliminarPendiente',
+          fila
+        });
+      }
+    }
+
+    async function borrarPendiente(fila, btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      const tarjeta = document.getElementById(`item-pend-${fila}`);
+      if (tarjeta) {
+        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
+        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
+        await new Promise(r => setTimeout(r, 240));
+      }
+      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => p.fila !== fila);
+      guardarCacheLocal();
+      renderPendientes();
+      mostrarToast('Eliminado');
+
+      if (fila > 0) {
+        sincronizarFondo({
+          action: 'eliminarPendiente',
+          fila
+        });
+      }
+    }
+
     function renderReglas() {
       const reglas = estadoApp.reglas || [];
       const cont = document.getElementById('listaReglas');
@@ -838,16 +1017,15 @@
 
     (function initPwa() {
       if (location.protocol === 'https:') {
-        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0f172a"/><path d="M12 30L32 14l20 16v22H12V30z" fill="none" stroke="#4ade80" stroke-width="4" stroke-linejoin="round"/><path d="M24 38h16l-2 10H26l-2-10z" fill="#22c55e"/></svg>`;
-        const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
+        const iconUrl = new URL('./img/HogarApp.jpeg', window.location.href).href;
         const manifest = {
-          name: 'Hogar & Despensa',
+          name: 'HogarApp',
           short_name: 'HogarApp',
           start_url: '.',
           display: 'standalone',
           background_color: '#0f172a',
           theme_color: '#0f172a',
-          icons: [{ src: iconUrl, sizes: '192x192 512x512', type: 'image/svg+xml' }]
+          icons: [{ src: iconUrl, sizes: '192x192 512x512', type: 'image/jpeg' }]
         };
         const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
         const link = document.createElement('link');
