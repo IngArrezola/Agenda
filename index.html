@@ -78,7 +78,7 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+      transition: transform 0.12s ease, opacity 0.18s ease, background 0.18s ease;
     }
     .btn:active { transform: scale(0.98); }
     .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
@@ -97,7 +97,7 @@
       border: 2px solid currentColor;
       border-top-color: transparent;
       border-radius: 50%;
-      animation: girar 0.7s linear infinite;
+      animation: girar 0.65s linear infinite;
       display: inline-block;
     }
     @keyframes girar {
@@ -105,7 +105,7 @@
     }
     .check-pop {
       display: inline-block;
-      animation: popCheck 0.32s ease;
+      animation: popCheck 0.28s ease;
     }
     @keyframes popCheck {
       0% { transform: scale(0.4); opacity: 0; }
@@ -122,7 +122,7 @@
       margin-bottom: 0 !important;
       border-width: 0 !important;
       transform: translateX(16px) scale(0.97);
-      transition: opacity 0.26s ease, max-height 0.3s ease, padding 0.3s ease, margin 0.3s ease, transform 0.26s ease;
+      transition: opacity 0.22s ease, max-height 0.25s ease, padding 0.25s ease, margin 0.25s ease, transform 0.22s ease;
     }
 
     main { padding: 10px 14px; max-width: 540px; margin: 0 auto; }
@@ -147,7 +147,7 @@
       border-radius: 10px;
       padding: 10px;
       margin-bottom: 8px;
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      transition: opacity 0.22s ease, transform 0.22s ease;
     }
     .card.compacta {
       padding: 8px 10px;
@@ -417,10 +417,20 @@
     let estadoApp = { movimientos: [], reglas: [], despensa: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let reglaEditandoFila = null;
-    const filasRecienCompletadas = new Set();
+    let tempIdCounter = -1;
 
     function getApiUrl() {
       return API_URL;
+    }
+
+    function guardarCacheLocal() {
+      try {
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+      } catch (_) {}
+    }
+
+    function sincronizarFondo(payload, mensajeError = 'Error al sincronizar') {
+      apiPost(payload).catch(() => mostrarToast(mensajeError));
     }
 
     function capitalizarPalabras(texto) {
@@ -434,7 +444,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
     }
 
     function ajustarDiasAviso(delta) {
@@ -452,6 +462,32 @@
         document.getElementById('vista-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
       });
+    }
+
+    function obtenerMesActualLocal() {
+      if (estadoApp.hoy && /^\d{4}-\d{2}/.test(estadoApp.hoy)) {
+        return estadoApp.hoy.slice(0, 7);
+      }
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function calcularFechasLocales(yyyyMm, reglaDia, diasAviso) {
+      const [yStr, mStr] = String(yyyyMm || '').split('-');
+      const anio = parseInt(yStr, 10) || new Date().getFullYear();
+      const mesIdx0 = (parseInt(mStr, 10) || (new Date().getMonth() + 1)) - 1;
+      const ultimoDia = new Date(anio, mesIdx0 + 1, 0).getDate();
+      let diaEvento = 1;
+      if (String(reglaDia).trim().toUpperCase() === 'FIN_DE_MES') {
+        diaEvento = ultimoDia;
+      } else {
+        diaEvento = Math.min(Math.max(parseInt(reglaDia, 10) || 1, 1), ultimoDia);
+      }
+      const fechaEventoObj = new Date(anio, mesIdx0, diaEvento);
+      const diasPre = Math.max(0, Number(diasAviso || 0));
+      const fechaAvisoObj = new Date(fechaEventoObj.getFullYear(), fechaEventoObj.getMonth(), fechaEventoObj.getDate() - diasPre);
+      const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      return { fechaEvento: fmt(fechaEventoObj), fechaAviso: fmt(fechaAvisoObj) };
     }
 
     async function apiGet(params = {}) {
@@ -485,7 +521,7 @@
         document.getElementById('estadoSync').textContent = 'Sincronizando...';
         const data = await apiGet({ action: 'estado' });
         estadoApp = data;
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        guardarCacheLocal();
         document.getElementById('estadoSync').textContent = `Actualizado · Hoy ${data.hoy}`;
         renderTodo();
       } catch (err) {
@@ -533,61 +569,64 @@
     }
 
     async function enviarReglaAAvisos(regla, btnEl) {
-      const mes = (estadoApp.hoy && estadoApp.hoy.slice(0, 7)) || new Date().toISOString().slice(0, 7);
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.innerHTML = `<span class="spinner"></span>`;
-      }
-      try {
-        const res = await apiPost({
-          action: 'enviarReglaAAvisos',
-          mes,
-          fila: regla.fila,
-          regla
-        });
-        estadoApp.movimientos = res.movimientos || [];
-        estadoApp.reglas = res.reglas || [];
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
-        renderMovimientos();
-        renderReglas();
-        cambiarTab('avisos');
-        mostrarToast(`"${regla.concepto}" enviada a Avisos`);
-      } catch (e) {
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.innerHTML = 'Enviar a Avisos';
-        }
-        mostrarToast(e.message);
-      }
+      const mes = obtenerMesActualLocal();
+      const fechas = calcularFechasLocales(mes, regla.reglaDia, regla.diasAviso);
+      estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
+        r.fila !== regla.fila && String(r.concepto).toLowerCase() !== String(regla.concepto).toLowerCase()
+      );
+      estadoApp.movimientos = (estadoApp.movimientos || []).filter(m =>
+        !(m.mes === mes && String(m.concepto).toLowerCase() === String(regla.concepto).toLowerCase())
+      );
+      estadoApp.movimientos.unshift({
+        fila: tempIdCounter--,
+        mes,
+        concepto: regla.concepto,
+        tipo: regla.tipo || 'Gasto',
+        fechaEvento: fechas.fechaEvento,
+        fechaAviso: fechas.fechaAviso,
+        monto: Number(regla.montoEstimado || 0),
+        estado: 'Pendiente',
+        fechaConfirmacion: '',
+        tocaAviso: false
+      });
+      guardarCacheLocal();
+      renderMovimientos();
+      renderReglas();
+      cambiarTab('avisos');
+      mostrarToast(`"${regla.concepto}" enviada a Avisos`);
+
+      sincronizarFondo({
+        action: 'enviarReglaAAvisos',
+        mes,
+        fila: regla.fila > 0 ? regla.fila : null,
+        regla
+      });
     }
 
     async function cambiarEstadoMov(fila, estado, conceptoCodificado, btnEl) {
       const concepto = decodeURIComponent(conceptoCodificado || '');
       if (btnEl && estado !== 'Pendiente') {
         btnEl.disabled = true;
-        btnEl.innerHTML = `<span class="spinner"></span>`;
+        btnEl.className = 'btn completado sm';
+        btnEl.innerHTML = `<span class="check-pop">✓</span> Listo`;
       }
-      try {
-        const res = await apiPost({ action: 'marcarEstado', fila, estado, concepto });
-        if (estado !== 'Pendiente') {
-          filasRecienCompletadas.add(fila);
-          if (btnEl) {
-            btnEl.className = 'btn completado sm';
-            btnEl.innerHTML = `<span class="check-pop">✓</span> Listo`;
-          }
-          await new Promise(r => setTimeout(r, 420));
-        } else {
-          filasRecienCompletadas.delete(fila);
-        }
-        estadoApp.movimientos = res.movimientos;
-        if (res.reglas) estadoApp.reglas = res.reglas;
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
-        renderMovimientos();
-        renderReglas();
-        mostrarToast('Completado');
-      } catch (e) {
-        renderMovimientos();
-        mostrarToast(e.message);
+      await new Promise(r => setTimeout(r, 220));
+
+      estadoApp.movimientos = (estadoApp.movimientos || []).map(m =>
+        m.fila === fila ? { ...m, estado } : m
+      );
+      if (estado !== 'Pendiente' && concepto) {
+        estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
+          String(r.concepto).toLowerCase() !== concepto.toLowerCase()
+        );
+      }
+      guardarCacheLocal();
+      renderMovimientos();
+      renderReglas();
+      mostrarToast('Completado');
+
+      if (fila > 0) {
+        sincronizarFondo({ action: 'marcarEstado', fila, estado, concepto });
       }
     }
 
@@ -628,20 +667,19 @@
       if (tarjeta) {
         tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
         requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
-        await new Promise(r => setTimeout(r, 280));
+        await new Promise(r => setTimeout(r, 240));
       }
-      const semana = estadoApp.semanaActual || '';
-      try {
-        const res = await apiPost({ action: 'eliminarItemDespensa', fila, semana });
-        estadoApp.despensa = res.despensa;
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
-        renderDespensa();
-        mostrarToast('Producto completado y eliminado');
-      } catch (e) {
-        if (tarjeta) tarjeta.classList.remove('card-salida');
-        checkboxEl.checked = false;
-        checkboxEl.disabled = false;
-        mostrarToast(e.message);
+      estadoApp.despensa = (estadoApp.despensa || []).filter(i => i.fila !== fila);
+      guardarCacheLocal();
+      renderDespensa();
+      mostrarToast('Producto completado');
+
+      if (fila > 0) {
+        sincronizarFondo({
+          action: 'eliminarItemDespensa',
+          fila,
+          semana: estadoApp.semanaActual || ''
+        });
       }
     }
 
@@ -649,43 +687,42 @@
       const productoRaw = document.getElementById('prodNombre').value.trim();
       const producto = capitalizarPalabras(productoRaw);
       if (!producto) return mostrarToast('Escribe un producto');
-      const btn = document.getElementById('btnAgregarDespensa');
+      const cantidad = document.getElementById('prodCantidad').value.trim();
       const semana = estadoApp.semanaActual || '';
+      const btn = document.getElementById('btnAgregarDespensa');
+      const filaTemp = tempIdCounter--;
+
+      estadoApp.despensa = estadoApp.despensa || [];
+      estadoApp.despensa.unshift({
+        fila: filaTemp,
+        semana,
+        producto,
+        categoria: 'General',
+        cantidad,
+        estado: 'Pendiente',
+        frecuente: 'NO'
+      });
+      guardarCacheLocal();
+
+      document.getElementById('prodNombre').value = '';
+      document.getElementById('prodCantidad').value = '';
+      renderDespensa();
+
       if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<span class="spinner"></span> Guardando...`;
-      }
-      try {
-        const res = await apiPost({
-          action: 'agregarItemDespensa',
-          semana,
-          item: {
-            producto,
-            categoria: 'General',
-            cantidad: document.getElementById('prodCantidad').value.trim(),
-            frecuente: false
-          }
-        });
-        estadoApp.despensa = res.despensa;
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
-        document.getElementById('prodNombre').value = '';
-        document.getElementById('prodCantidad').value = '';
-        renderDespensa();
-        if (btn) {
-          btn.className = 'btn completado full';
-          btn.innerHTML = `<span class="check-pop">✓</span> Agregado`;
-          await new Promise(r => setTimeout(r, 380));
-        }
-        mostrarToast('Agregado a la despensa');
-      } catch (e) {
-        mostrarToast(e.message);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
+        btn.className = 'btn completado full';
+        btn.innerHTML = `<span class="check-pop">✓</span> Agregado`;
+        setTimeout(() => {
           btn.className = 'btn full';
           btn.innerHTML = 'Agregar';
-        }
+        }, 320);
       }
+      mostrarToast('Agregado');
+
+      sincronizarFondo({
+        action: 'agregarItemDespensa',
+        semana,
+        item: { producto, categoria: 'General', cantidad, frecuente: false }
+      });
     }
 
     async function borrarItem(fila, btnEl) {
@@ -694,19 +731,19 @@
       if (tarjeta) {
         tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
         requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
-        await new Promise(r => setTimeout(r, 280));
+        await new Promise(r => setTimeout(r, 240));
       }
-      const semana = estadoApp.semanaActual || '';
-      try {
-        const res = await apiPost({ action: 'eliminarItemDespensa', fila, semana });
-        estadoApp.despensa = res.despensa;
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
-        renderDespensa();
-        mostrarToast('Eliminado');
-      } catch (e) {
-        if (tarjeta) tarjeta.classList.remove('card-salida');
-        if (btnEl) btnEl.disabled = false;
-        mostrarToast(e.message);
+      estadoApp.despensa = (estadoApp.despensa || []).filter(i => i.fila !== fila);
+      guardarCacheLocal();
+      renderDespensa();
+      mostrarToast('Eliminado');
+
+      if (fila > 0) {
+        sincronizarFondo({
+          action: 'eliminarItemDespensa',
+          fila,
+          semana: estadoApp.semanaActual || ''
+        });
       }
     }
 
@@ -752,41 +789,51 @@
     async function guardarRegla() {
       const concepto = capitalizarPalabras(document.getElementById('reglaConcepto').value.trim());
       if (!concepto) return mostrarToast('Falta el servicio');
-      const btn = document.getElementById('btnGuardarRegla');
-      const mes = (estadoApp.hoy && estadoApp.hoy.slice(0, 7)) || new Date().toISOString().slice(0, 7);
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<span class="spinner"></span> Guardando...`;
-      }
-      try {
-        const res = await apiPost({
-          action: 'guardarRegla',
-          mes,
-          regla: {
-            fila: reglaEditandoFila,
-            concepto,
-            tipo: document.getElementById('reglaTipo').value,
-            reglaDia: document.getElementById('reglaDia').value.trim() || '1',
-            diasAviso: Number(document.getElementById('reglaAviso').value || 0),
-            activo: 'SI'
-          }
-        });
-        estadoApp.reglas = res.reglas || [];
-        estadoApp.movimientos = res.movimientos || [];
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
-        limpiarCamposAgenda();
-        renderReglas();
-        renderMovimientos();
-        cambiarTab('avisos');
-        mostrarToast('Agenda enviada a Avisos');
-      } catch (e) {
-        mostrarToast(e.message);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = 'Guardar Agenda';
+      const tipo = document.getElementById('reglaTipo').value;
+      const reglaDia = document.getElementById('reglaDia').value.trim() || '1';
+      const diasAviso = Number(document.getElementById('reglaAviso').value || 0);
+      const filaAnterior = reglaEditandoFila;
+      const mes = obtenerMesActualLocal();
+      const fechas = calcularFechasLocales(mes, reglaDia, diasAviso);
+
+      estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
+        r.fila !== filaAnterior && String(r.concepto).toLowerCase() !== concepto.toLowerCase()
+      );
+      estadoApp.movimientos = (estadoApp.movimientos || []).filter(m =>
+        !(m.mes === mes && String(m.concepto).toLowerCase() === concepto.toLowerCase())
+      );
+      estadoApp.movimientos.unshift({
+        fila: tempIdCounter--,
+        mes,
+        concepto,
+        tipo,
+        fechaEvento: fechas.fechaEvento,
+        fechaAviso: fechas.fechaAviso,
+        monto: 0,
+        estado: 'Pendiente',
+        fechaConfirmacion: '',
+        tocaAviso: false
+      });
+      guardarCacheLocal();
+
+      limpiarCamposAgenda();
+      renderReglas();
+      renderMovimientos();
+      cambiarTab('avisos');
+      mostrarToast('Agenda enviada a Avisos');
+
+      sincronizarFondo({
+        action: 'guardarRegla',
+        mes,
+        regla: {
+          fila: filaAnterior > 0 ? filaAnterior : null,
+          concepto,
+          tipo,
+          reglaDia,
+          diasAviso,
+          activo: 'SI'
         }
-      }
+      });
     }
 
     (function initPwa() {
