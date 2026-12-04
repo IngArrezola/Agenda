@@ -482,7 +482,7 @@
   <div class="toast" id="toast"></div>
 
   <main>
-    <!-- VISTA 1: AVISOS (POR DEFECTO) -->
+    <!-- VISTA 1: AVISOS -->
     <section id="vista-avisos">
       <div id="listaMovimientos" class="lista-scroll"></div>
     </section>
@@ -627,9 +627,10 @@
   </main>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzTUc9IRXlq8lVdq3css7NJCPRMhB9PvngnNx6B6XV0ymQYHRW8vOvtM5eIns3vZyEC/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwhvqiPqagaSkxDagXgZa1czlR7H7vcq2SsOZa_S8uwcvn8GGmX_r41i4LQ9t4PTRpuAQ/exec';
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
+    const STORAGE_LAST_TAB_KEY = 'pwa_hogar_ultima_seccion';
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas'];
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
@@ -644,6 +645,23 @@
 
     function normalizarPerfil(perfil) {
       return String(perfil || 'Kevin').trim().toLowerCase() === 'brenda' ? 'Brenda' : 'Kevin';
+    }
+
+    function guardarUltimaSeccion(tab) {
+      try {
+        if (SECCIONES.includes(tab)) {
+          localStorage.setItem(STORAGE_LAST_TAB_KEY, tab);
+        }
+      } catch (_) {}
+    }
+
+    function obtenerUltimaSeccion() {
+      try {
+        const saved = localStorage.getItem(STORAGE_LAST_TAB_KEY);
+        return SECCIONES.includes(saved) ? saved : 'avisos';
+      } catch (_) {
+        return 'avisos';
+      }
     }
 
     function guardarCacheLocal() {
@@ -720,18 +738,21 @@
       btn.setAttribute('aria-expanded', estaAbierto ? 'true' : 'false');
     }
 
-    function cambiarTab(tab = 'avisos') {
-      const destino = SECCIONES.includes(tab) ? tab : 'avisos';
+    function cambiarTab(tab = null, persistir = true) {
+      const destino = SECCIONES.includes(tab) ? tab : obtenerUltimaSeccion();
       SECCIONES.forEach(t => {
         document.getElementById('vista-' + t).classList.toggle('hidden', t !== destino);
         const menuItem = document.getElementById('menu-' + t);
         if (menuItem) menuItem.classList.toggle('active', t === destino);
       });
+      if (persistir) {
+        guardarUltimaSeccion(destino);
+      }
       cerrarMenuHamburguesa();
     }
 
     function irASeccionDesdeMenu(tab) {
-      cambiarTab(tab);
+      cambiarTab(tab, true);
     }
 
     function actualizarDesdeMenu() {
@@ -839,31 +860,47 @@
     }
 
     function renderMovimientos() {
-      const movs = (estadoApp.movimientos || []).filter(m => m.estado === 'Pendiente');
+      const movs = estadoApp.movimientos || [];
       const cont = document.getElementById('listaMovimientos');
       if (!movs.length) {
-        cont.innerHTML = `<div class="card compacta sub">No hay avisos pendientes. Crea un registro en Agenda.</div>`;
+        cont.innerHTML = `<div class="card compacta sub">No hay avisos. Crea un registro en Agenda.</div>`;
         return;
       }
 
       cont.innerHTML = movs.map(m => {
         const esIngreso = String(m.tipo || '').toLowerCase() === 'ingreso';
+        const estadoActual = String(m.estado || 'Pendiente');
+        const esPendiente = estadoActual === 'Pendiente';
         const estadoFinal = esIngreso ? 'Recibido' : 'Pagado';
         const textoBotonAccion = esIngreso ? 'Marcar Como Recibido' : 'Marcar Como Pagado';
         const conceptoEscapado = encodeURIComponent(m.concepto);
 
+        let badgeEstado = `<span class="badge b-pend">Pendiente</span>`;
+        if (estadoActual === 'Pagado' || estadoActual === 'Recibido') {
+          badgeEstado = `<span class="badge b-ok">${estadoActual}</span>`;
+        }
+
         return `
-          <div class="card compacta">
-            <div class="row" style="margin-bottom:4px;">
-              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                <span class="badge ${esIngreso ? 'b-ing' : 'b-gas'}">${m.tipo}</span>
-                <span class="badge b-pend">Pendiente</span>
-                <strong style="font-size:0.88rem;">${m.concepto}</strong>
+          <div id="item-mov-${m.fila}" class="card compacta">
+            <div class="row no-wrap" style="align-items:flex-start;">
+              <div style="flex:1; min-width:0;">
+                <div class="row" style="margin-bottom:4px; justify-content:flex-start;">
+                  <span class="badge ${esIngreso ? 'b-ing' : 'b-gas'}">${m.tipo}</span>
+                  ${badgeEstado}
+                  <strong style="font-size:0.88rem;">${m.concepto}</strong>
+                </div>
+                <div class="sub">
+                  Fecha: <b>${formatearFechaTexto(m.fechaEvento)}</b> · Aviso Desde: <b>${formatearFechaTexto(m.fechaAviso)}</b>
+                </div>
               </div>
-              <button id="btn-mov-${m.fila}" class="btn sm" onclick="cambiarEstadoMov(${m.fila}, '${estadoFinal}', '${conceptoEscapado}', this)">${textoBotonAccion}</button>
-            </div>
-            <div class="sub">
-              Fecha: <b>${formatearFechaTexto(m.fechaEvento)}</b> · Aviso Desde: <b>${formatearFechaTexto(m.fechaAviso)}</b>
+              <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+                ${
+                  esPendiente
+                    ? `<button id="btn-mov-${m.fila}" class="btn sm" onclick="cambiarEstadoMov(${m.fila}, '${estadoFinal}', '${conceptoEscapado}', this)">${textoBotonAccion}</button>`
+                    : ''
+                }
+                <button class="btn danger sm" aria-label="Eliminar aviso" onclick="eliminarMovimiento(${m.fila}, this)">✕</button>
+              </div>
             </div>
           </div>
         `;
@@ -894,7 +931,7 @@
       guardarCacheLocal();
       renderMovimientos();
       renderReglas();
-      cambiarTab('avisos');
+      cambiarTab('avisos', true);
       mostrarToast(`"${regla.concepto}" enviada a Avisos`);
 
       sincronizarFondo({
@@ -916,9 +953,9 @@
       if (btnEl && estado !== 'Pendiente') {
         btnEl.disabled = true;
         btnEl.className = 'btn completado sm';
-        btnEl.innerHTML = `<span class="check-pop">✓</span> Listo`;
+        btnEl.innerHTML = `<span class="check-pop">✓</span> ${estado}`;
       }
-      await new Promise(r => setTimeout(r, 220));
+      await new Promise(r => setTimeout(r, 180));
 
       estadoApp.movimientos = (estadoApp.movimientos || []).map(m =>
         m.fila === fila ? { ...m, estado } : m
@@ -931,10 +968,41 @@
       guardarCacheLocal();
       renderMovimientos();
       renderReglas();
-      mostrarToast('Completado');
+      mostrarToast(`Marcado como ${estado}`);
 
       if (fila > 0) {
-        sincronizarFondo({ action: 'marcarEstado', fila, estado, concepto });
+        sincronizarFondo({ action: 'marcarEstado', fila, estado, concepto }, 'Error al sincronizar', data => {
+          if (Array.isArray(data.movimientos)) {
+            estadoApp.movimientos = data.movimientos;
+            guardarCacheLocal();
+            renderMovimientos();
+          }
+        });
+      }
+    }
+
+    async function eliminarMovimiento(fila, btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      const tarjeta = document.getElementById(`item-mov-${fila}`);
+      if (tarjeta) {
+        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
+        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
+        await new Promise(r => setTimeout(r, 240));
+      }
+
+      estadoApp.movimientos = (estadoApp.movimientos || []).filter(m => m.fila !== fila);
+      guardarCacheLocal();
+      renderMovimientos();
+      mostrarToast('Aviso eliminado');
+
+      if (fila > 0) {
+        sincronizarFondo({ action: 'eliminarMovimiento', fila }, 'Error al eliminar aviso', data => {
+          if (Array.isArray(data.movimientos)) {
+            estadoApp.movimientos = data.movimientos;
+            guardarCacheLocal();
+            renderMovimientos();
+          }
+        });
       }
     }
 
@@ -1401,7 +1469,7 @@
       limpiarCamposAgenda();
       renderReglas();
       renderMovimientos();
-      cambiarTab('avisos');
+      cambiarTab('avisos', true);
       mostrarToast('Agenda enviada a Avisos');
 
       sincronizarFondo({
@@ -1456,7 +1524,7 @@
     })();
 
     (function init() {
-      cambiarTab('avisos');
+      cambiarTab(obtenerUltimaSeccion(), false);
       cargarEstado(false);
     })();
   </script>
