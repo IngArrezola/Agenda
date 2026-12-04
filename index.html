@@ -118,7 +118,23 @@
       color: #4ade80;
       border: 1px solid rgba(34, 197, 94, 0.45);
     }
+    .btn.perfil-activo {
+      background: var(--info);
+      color: #0f172a;
+      border-color: var(--info);
+    }
     .btn.sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 7px; }
+
+    .perfiles-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .item-completado .prod-texto {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
 
     .spinner {
       width: 13px;
@@ -266,7 +282,7 @@
     }
 
     .full { grid-column: 1 / -1; }
-    .item-check { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+    .item-check { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
     .item-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
     .prod-texto { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -367,8 +383,9 @@
         </div>
       </div>
 
-      <div style="display:flex; gap:6px; margin-bottom:6px;">
+      <div class="row" style="margin-bottom:6px;">
         <button class="btn secondary sm" id="filtroPend" onclick="setFiltroDespensa('Pendiente')">Pendientes</button>
+        <button class="btn danger sm" onclick="limpiarTodaDespensa()">Limpiar todo</button>
       </div>
 
       <div id="listaDespensa" class="lista-scroll"></div>
@@ -421,11 +438,15 @@
       <div class="card compacta">
         <div class="row" style="margin-bottom:8px;">
           <strong style="font-size:0.9rem;">Pendientes</strong>
+          <div class="perfiles-bar" style="margin-bottom:0;">
+            <button id="perfil-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilPendientes('Kevin')">Kevin</button>
+            <button id="perfil-Brenda" class="btn secondary sm" onclick="cambiarPerfilPendientes('Brenda')">Brenda</button>
+          </div>
         </div>
 
         <div class="form-grid">
           <div class="field full">
-            <label for="pendienteTexto">Pendiente</label>
+            <label for="pendienteTexto">Pendiente para <span id="lblPerfilActual">Kevin</span></label>
             <input
               id="pendienteTexto"
               type="text"
@@ -435,6 +456,10 @@
           </div>
           <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
         </div>
+      </div>
+
+      <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
+        <button class="btn danger sm" onclick="limpiarTodosPendientes()">Limpiar todo</button>
       </div>
 
       <div id="listaPendientes" class="lista-scroll"></div>
@@ -482,6 +507,7 @@
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
+    let perfilPendienteActivo = 'Kevin';
     let reglaEditandoFila = null;
     let tempIdCounter = -1;
 
@@ -504,6 +530,17 @@
       return String(texto || '').replace(/(^|\s+)([a-záéíóúñü])/gi, (match, espacio, letra) => {
         return espacio + letra.toUpperCase();
       });
+    }
+
+    function formatearFechaTexto(fechaStr) {
+      if (!fechaStr || !/^\d{4}-\d{2}-\d{2}/.test(fechaStr)) return fechaStr || '-';
+      const meses = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+      ];
+      const [anio, mes, dia] = fechaStr.slice(0, 10).split('-');
+      const nombreMes = meses[parseInt(mes, 10) - 1] || mes;
+      return `${parseInt(dia, 10)}, ${nombreMes}, ${anio}`;
     }
 
     function mostrarToast(msg) {
@@ -638,7 +675,7 @@
               <button id="btn-mov-${m.fila}" class="btn sm" onclick="cambiarEstadoMov(${m.fila}, '${estadoFinal}', '${conceptoEscapado}', this)">${textoBotonAccion}</button>
             </div>
             <div class="sub">
-              Fecha: <b>${m.fechaEvento}</b> · Aviso Desde: ${m.fechaAviso || '-'}
+              Fecha: <b>${formatearFechaTexto(m.fechaEvento)}</b> · Aviso Desde: <b>${formatearFechaTexto(m.fechaAviso)}</b>
             </div>
           </div>
         `;
@@ -713,22 +750,21 @@
     }
 
     function renderDespensa() {
-      const todos = estadoApp.despensa || [];
-      const items = todos.filter(i => i.estado !== 'Comprado');
-
+      const items = estadoApp.despensa || [];
       const cont = document.getElementById('listaDespensa');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">No hay productos pendientes.</div>`;
+        cont.innerHTML = `<div class="card compacta sub">No hay productos en la lista.</div>`;
         return;
       }
 
       cont.innerHTML = items.map(it => {
         const prodCapitalizado = capitalizarPalabras(it.producto);
         const cantTexto = it.cantidad ? ` <span class="sub">(${it.cantidad})</span>` : '';
+        const completado = it.estado === 'Comprado';
         return `
-          <div id="item-desp-${it.fila}" class="card compacta row no-wrap">
+          <div id="item-desp-${it.fila}" class="card compacta row no-wrap ${completado ? 'item-completado' : ''}">
             <label class="item-check">
-              <input type="checkbox" onchange="marcarYBorrarItem(${it.fila}, this)" />
+              <input type="checkbox" ${completado ? 'checked' : ''} onchange="toggleCheckDespensa(${it.fila}, this.checked)" />
               <span class="prod-texto"><b>${prodCapitalizado}</b>${cantTexto}</span>
             </label>
             <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarItem(${it.fila}, this)">✕</button>
@@ -737,27 +773,31 @@
       }).join('');
     }
 
-    async function marcarYBorrarItem(fila, checkboxEl) {
-      if (!checkboxEl.checked) return;
-      checkboxEl.disabled = true;
-      const tarjeta = document.getElementById(`item-desp-${fila}`);
-      if (tarjeta) {
-        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
-        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
-        await new Promise(r => setTimeout(r, 240));
-      }
-      estadoApp.despensa = (estadoApp.despensa || []).filter(i => i.fila !== fila);
+    function toggleCheckDespensa(fila, checked) {
+      const nuevoEstado = checked ? 'Comprado' : 'Pendiente';
+      estadoApp.despensa = (estadoApp.despensa || []).map(i =>
+        i.fila === fila ? { ...i, estado: nuevoEstado } : i
+      );
       guardarCacheLocal();
       renderDespensa();
-      mostrarToast('Producto completado');
+    }
 
-      if (fila > 0) {
+    function limpiarTodaDespensa() {
+      const items = estadoApp.despensa || [];
+      if (!items.length) return;
+      const filas = items.map(i => i.fila).filter(f => f > 0);
+      estadoApp.despensa = [];
+      guardarCacheLocal();
+      renderDespensa();
+      mostrarToast('Despensa limpiada');
+
+      filas.forEach(fila => {
         sincronizarFondo({
           action: 'eliminarItemDespensa',
           fila,
           semana: estadoApp.semanaActual || ''
         });
-      }
+      });
     }
 
     async function agregarItem() {
@@ -824,20 +864,31 @@
       }
     }
 
+    function cambiarPerfilPendientes(perfil) {
+      perfilPendienteActivo = perfil;
+      document.getElementById('lblPerfilActual').textContent = perfil;
+      ['Kevin', 'Brenda'].forEach(p => {
+        const btn = document.getElementById('perfil-' + p);
+        if (btn) btn.classList.toggle('perfil-activo', p === perfil);
+      });
+      renderPendientes();
+    }
+
     function renderPendientes() {
-      const items = (estadoApp.pendientes || []).filter(p => p.estado !== 'Completado');
+      const items = (estadoApp.pendientes || []).filter(p => (p.perfil || 'Kevin') === perfilPendienteActivo);
       const cont = document.getElementById('listaPendientes');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">No hay pendientes guardados.</div>`;
+        cont.innerHTML = `<div class="card compacta sub">No hay pendientes para ${perfilPendienteActivo}.</div>`;
         return;
       }
 
       cont.innerHTML = items.map(p => {
         const textoCap = capitalizarPalabras(p.texto);
+        const completado = p.estado === 'Completado';
         return `
-          <div id="item-pend-${p.fila}" class="card compacta row no-wrap">
+          <div id="item-pend-${p.fila}" class="card compacta row no-wrap ${completado ? 'item-completado' : ''}">
             <label class="item-check">
-              <input type="checkbox" onchange="marcarYBorrarPendiente(${p.fila}, this)" />
+              <input type="checkbox" ${completado ? 'checked' : ''} onchange="toggleCheckPendiente(${p.fila}, this.checked)" />
               <span class="prod-texto"><b>${textoCap}</b></span>
             </label>
             <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarPendiente(${p.fila}, this)">✕</button>
@@ -856,6 +907,7 @@
       estadoApp.pendientes = estadoApp.pendientes || [];
       estadoApp.pendientes.unshift({
         fila: filaTemp,
+        perfil: perfilPendienteActivo,
         texto,
         estado: 'Pendiente'
       });
@@ -872,34 +924,38 @@
           btn.innerHTML = 'Guardar Pendiente';
         }, 320);
       }
-      mostrarToast('Pendiente guardado');
+      mostrarToast(`Guardado para ${perfilPendienteActivo}`);
 
       sincronizarFondo({
         action: 'agregarPendiente',
-        pendiente: { texto }
+        pendiente: { texto, perfil: perfilPendienteActivo }
       });
     }
 
-    async function marcarYBorrarPendiente(fila, checkboxEl) {
-      if (!checkboxEl.checked) return;
-      checkboxEl.disabled = true;
-      const tarjeta = document.getElementById(`item-pend-${fila}`);
-      if (tarjeta) {
-        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
-        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
-        await new Promise(r => setTimeout(r, 240));
-      }
-      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => p.fila !== fila);
+    function toggleCheckPendiente(fila, checked) {
+      const nuevoEstado = checked ? 'Completado' : 'Pendiente';
+      estadoApp.pendientes = (estadoApp.pendientes || []).map(p =>
+        p.fila === fila ? { ...p, estado: nuevoEstado } : p
+      );
       guardarCacheLocal();
       renderPendientes();
-      mostrarToast('Pendiente completado');
+    }
 
-      if (fila > 0) {
+    function limpiarTodosPendientes() {
+      const delPerfil = (estadoApp.pendientes || []).filter(p => (p.perfil || 'Kevin') === perfilPendienteActivo);
+      if (!delPerfil.length) return;
+      const filas = delPerfil.map(p => p.fila).filter(f => f > 0);
+      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => (p.perfil || 'Kevin') !== perfilPendienteActivo);
+      guardarCacheLocal();
+      renderPendientes();
+      mostrarToast(`Lista de ${perfilPendienteActivo} limpiada`);
+
+      filas.forEach(fila => {
         sincronizarFondo({
           action: 'eliminarPendiente',
           fila
         });
-      }
+      });
     }
 
     async function borrarPendiente(fila, btnEl) {
