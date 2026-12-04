@@ -10,7 +10,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="HogarApp" />
   <meta property="og:title" content="HogarApp" />
-  <meta property="og:description" content="Avisos, despensa semanal y pendientes del hogar." />
+  <meta property="og:description" content="Avisos, despensa semanal, pendientes y notas del hogar." />
   <meta property="og:url" content="https://ingarrezola.github.io/Agenda/" />
   <meta property="og:image" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
   <meta property="og:image:secure_url" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
@@ -19,7 +19,7 @@
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="HogarApp" />
-  <meta name="twitter:description" content="Avisos, despensa semanal y pendientes del hogar." />
+  <meta name="twitter:description" content="Avisos, despensa semanal, pendientes y notas del hogar." />
   <meta name="twitter:image" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
 
   <link
@@ -127,8 +127,8 @@
 
     .perfiles-bar {
       display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 0;
     }
 
     .item-completado .prod-texto {
@@ -158,42 +158,9 @@
       transition: opacity 0.22s ease, max-height 0.25s ease, padding 0.25s ease, margin 0.25s ease, transform 0.22s ease;
     }
 
-    main {
-      padding: 10px 14px;
-      max-width: 540px;
-      margin: 0 auto;
-      transition: max-width 0.2s ease;
-    }
-    main.wide-mode {
-      max-width: 960px;
-    }
-    .split-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      align-items: start;
-    }
-    @media (max-width: 680px) {
-      .split-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-      .split-grid .card.compacta {
-        padding: 8px;
-      }
-      .split-grid .btn.sm {
-        padding: 4px 7px;
-        font-size: 0.7rem;
-      }
-      .split-grid input,
-      .split-grid textarea {
-        font-size: 0.9rem;
-        padding: 7px 8px;
-      }
-    }
-
+    main { padding: 10px 14px; max-width: 540px; margin: 0 auto; }
     .lista-scroll {
-      max-height: 52vh;
+      max-height: 54vh;
       overflow-y: auto;
       padding-right: 2px;
       scrollbar-width: thin;
@@ -260,7 +227,7 @@
     }
     textarea {
       resize: vertical;
-      min-height: 62px;
+      min-height: 70px;
     }
 
     .stepper {
@@ -311,7 +278,7 @@
     .item-check { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
     .item-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
     .prod-texto { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .nota-texto { font-size: 0.86rem; white-space: pre-wrap; word-break: break-word; flex: 1; min-width: 0; }
+    .nota-texto { font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; flex: 1; min-width: 0; }
 
     nav.bottom {
       position: fixed;
@@ -319,7 +286,7 @@
       background: var(--card);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       z-index: 10;
     }
     nav.bottom button {
@@ -327,7 +294,7 @@
       border: none;
       color: var(--muted);
       padding: 9px 2px;
-      font-size: 0.73rem;
+      font-size: 0.7rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -379,7 +346,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <main id="mainContainer">
+  <main>
     <!-- VISTA 1: AVISOS -->
     <section id="vista-avisos">
       <div id="listaMovimientos" class="lista-scroll"></div>
@@ -440,16 +407,16 @@
             </select>
           </div>
           <div class="field">
-            <label for="reglaDia">Día</label>
+            <label for="reglaDia">Fecha</label>
             <input id="reglaDia" type="text" placeholder="" />
           </div>
           <div class="field">
-            <label for="reglaAviso">Días Aviso Previo</label>
+            <label for="reglaAviso">Notificacion</label>
             <div class="stepper">
               <input id="reglaAviso" type="number" value="" min="0" max="30" placeholder="" />
               <div class="stepper-btns">
-                <button type="button" aria-label="Subir días" onclick="ajustarDiasAviso(1)">▲</button>
-                <button type="button" aria-label="Bajar días" onclick="ajustarDiasAviso(-1)">▼</button>
+                <button type="button" aria-label="Subir notificación" onclick="ajustarDiasAviso(1)">▲</button>
+                <button type="button" aria-label="Bajar notificación" onclick="ajustarDiasAviso(-1)">▼</button>
               </div>
             </div>
           </div>
@@ -460,72 +427,67 @@
       <div id="listaReglas" class="lista-scroll"></div>
     </section>
 
-    <!-- VISTA 4: PENDIENTES + NOTAS (LADO DERECHO) -->
+    <!-- VISTA 4: PENDIENTES -->
     <section id="vista-pendientes" class="hidden">
-      <div class="split-grid">
-        <!-- COLUMNA IZQUIERDA: PENDIENTES -->
-        <div>
-          <div class="card compacta">
-            <div class="row" style="margin-bottom:8px;">
-              <strong style="font-size:0.9rem;">Pendientes</strong>
-              <div class="perfiles-bar">
-                <button id="perfil-pend-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilPendientes('Kevin')">Kevin</button>
-                <button id="perfil-pend-Brenda" class="btn secondary sm" onclick="cambiarPerfilPendientes('Brenda')">Brenda</button>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field full">
-                <label id="lblPendientePara" for="pendienteTexto">Pendiente Para Kevin</label>
-                <input
-                  id="pendienteTexto"
-                  type="text"
-                  placeholder="Escribe un pendiente..."
-                  oninput="this.value = capitalizarPalabras(this.value)"
-                />
-              </div>
-              <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
-            </div>
+      <div class="card compacta">
+        <div class="row" style="margin-bottom:8px;">
+          <strong style="font-size:0.9rem;">Pendientes</strong>
+          <div class="perfiles-bar">
+            <button id="perfil-pend-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilPendientes('Kevin')">Kevin</button>
+            <button id="perfil-pend-Brenda" class="btn secondary sm" onclick="cambiarPerfilPendientes('Brenda')">Brenda</button>
           </div>
-
-          <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
-            <button class="btn danger sm" onclick="limpiarTodosPendientes()">Limpiar Todo</button>
-          </div>
-
-          <div id="listaPendientes" class="lista-scroll"></div>
         </div>
 
-        <!-- COLUMNA DERECHA: NOTAS -->
-        <div>
-          <div class="card compacta">
-            <div class="row" style="margin-bottom:8px;">
-              <strong style="font-size:0.9rem;">Notas</strong>
-              <div class="perfiles-bar">
-                <button id="perfil-nota-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilNotas('Kevin')">Kevin</button>
-                <button id="perfil-nota-Brenda" class="btn secondary sm" onclick="cambiarPerfilNotas('Brenda')">Brenda</button>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field full">
-                <label id="lblNotaPara" for="notaTexto">Nota Para Kevin</label>
-                <textarea
-                  id="notaTexto"
-                  placeholder="Escribe una nota..."
-                  oninput="this.value = capitalizarPalabras(this.value)"
-                ></textarea>
-              </div>
-              <button id="btnGuardarNota" class="btn full" onclick="agregarNota()">Guardar Nota</button>
-            </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label id="lblPendientePara" for="pendienteTexto">Pendiente Para Kevin</label>
+            <input
+              id="pendienteTexto"
+              type="text"
+              placeholder="Escribe un pendiente..."
+              oninput="this.value = capitalizarPalabras(this.value)"
+            />
           </div>
-
-          <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
-            <button class="btn danger sm" onclick="limpiarTodasNotas()">Limpiar Todo</button>
-          </div>
-
-          <div id="listaNotas" class="lista-scroll"></div>
+          <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
         </div>
       </div>
+
+      <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
+        <button class="btn danger sm" onclick="limpiarTodosPendientes()">Limpiar Todo</button>
+      </div>
+
+      <div id="listaPendientes" class="lista-scroll"></div>
+    </section>
+
+    <!-- VISTA 5: NOTAS -->
+    <section id="vista-notas" class="hidden">
+      <div class="card compacta">
+        <div class="row" style="margin-bottom:8px;">
+          <strong style="font-size:0.9rem;">Notas</strong>
+          <div class="perfiles-bar">
+            <button id="perfil-nota-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilNotas('Kevin')">Kevin</button>
+            <button id="perfil-nota-Brenda" class="btn secondary sm" onclick="cambiarPerfilNotas('Brenda')">Brenda</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field full">
+            <label id="lblNotaPara" for="notaTexto">Nota Para Kevin</label>
+            <textarea
+              id="notaTexto"
+              placeholder="Escribe una nota..."
+              oninput="this.value = capitalizarPalabras(this.value)"
+            ></textarea>
+          </div>
+          <button id="btnGuardarNota" class="btn full" onclick="agregarNota()">Guardar Nota</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
+        <button class="btn danger sm" onclick="limpiarTodasNotas()">Limpiar Todo</button>
+      </div>
+
+      <div id="listaNotas" class="lista-scroll"></div>
     </section>
   </main>
 
@@ -563,11 +525,21 @@
       </svg>
       <span>Pendientes</span>
     </button>
+    <button id="tab-notas" onclick="cambiarTab('notas')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" stroke="#fbbf24" fill="rgba(251,191,36,0.16)"></path>
+        <path d="M14 3v6h6" stroke="#38bdf8"></path>
+        <line x1="8" y1="13" x2="16" y2="13" stroke="#4ade80"></line>
+        <line x1="8" y1="17" x2="13" y2="17" stroke="#f472b6"></line>
+      </svg>
+      <span>Notas</span>
+    </button>
   </nav>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyDbibl8qeHL12efgU0V468FeiJnLVqwlzNtMX1vSr2d_l_62OR6wOqWnCNXoMEFFhc9w/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzBD9ayhctUQ2JL7zY2RATrORR_24E7CB9IpRVLYXm8SrF6aHKmZB1LrzkduEgJ-WcYlw/exec';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
+    const SECCIONES = ['avisos', 'despensa', 'reglas', 'pendientes', 'notas'];
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let perfilPendienteActivo = 'Kevin';
@@ -612,6 +584,13 @@
       return `${parseInt(dia, 10)}, ${nombreMes}, ${anio}`;
     }
 
+    function actualizarTextoHoy(hoyStr) {
+      const el = document.getElementById('estadoSync');
+      if (!el) return;
+      const base = hoyStr || new Date().toISOString().slice(0, 10);
+      el.textContent = `Actualizado · Hoy ${formatearFechaTexto(base)}`;
+    }
+
     function mostrarToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -631,11 +610,10 @@
     }
 
     function cambiarTab(tab) {
-      ['avisos', 'despensa', 'reglas', 'pendientes'].forEach(t => {
+      SECCIONES.forEach(t => {
         document.getElementById('vista-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
       });
-      document.getElementById('mainContainer').classList.toggle('wide-mode', tab === 'pendientes');
     }
 
     function obtenerMesActualLocal() {
@@ -695,6 +673,7 @@
           pendientes: Array.isArray(parsed.pendientes) ? parsed.pendientes : [],
           notas: Array.isArray(parsed.notas) ? parsed.notas : []
         };
+        if (estadoApp.hoy) actualizarTextoHoy(estadoApp.hoy);
         renderTodo();
       }
       try {
@@ -707,7 +686,7 @@
           notas: Array.isArray(data.notas) ? data.notas : (estadoApp.notas || [])
         };
         guardarCacheLocal();
-        document.getElementById('estadoSync').textContent = `Actualizado · Hoy ${data.hoy}`;
+        actualizarTextoHoy(data.hoy);
         renderTodo();
       } catch (err) {
         document.getElementById('estadoSync').textContent = cached ? 'Modo caché (sin red)' : 'Sin conexión';
@@ -734,7 +713,7 @@
       cont.innerHTML = movs.map(m => {
         const esIngreso = String(m.tipo || '').toLowerCase() === 'ingreso';
         const estadoFinal = esIngreso ? 'Recibido' : 'Pagado';
-        const textoBotonAccion = esIngreso ? 'Recibido' : 'Pagado';
+        const textoBotonAccion = esIngreso ? 'Marcar Como Recibido' : 'Marcar Como Pagado';
         const conceptoEscapado = encodeURIComponent(m.concepto);
 
         return `
@@ -1175,7 +1154,7 @@
         <div class="card compacta row">
           <div>
             <strong style="font-size:0.88rem;">${r.concepto}</strong> <span class="badge ${r.tipo === 'Ingreso' ? 'b-ing' : 'b-gas'}">${r.tipo}</span>
-            <div class="sub">Día: <b>${r.reglaDia}</b> · Aviso: ${r.diasAviso}d antes</div>
+            <div class="sub">Fecha: <b>${r.reglaDia}</b> · Notificacion: ${r.diasAviso}d antes</div>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button id="btn-enviar-regla-${idx}" class="btn sm" onclick='enviarReglaAAvisos(${JSON.stringify(r)}, this)'>Enviar a Avisos</button>
