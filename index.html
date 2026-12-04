@@ -368,6 +368,81 @@
     .prod-texto { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .nota-texto { font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; flex: 1; min-width: 0; }
 
+    /* Horarios Autobuses */
+    .buses-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-height: 68vh;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 transparent;
+    }
+    .buses-grid::-webkit-scrollbar {
+      width: 4px;
+    }
+    .buses-grid::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 999px;
+    }
+    .bus-col {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .bus-col-header {
+      padding: 8px 10px;
+      background: var(--card-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .bus-col-header strong {
+      font-size: 0.84rem;
+      letter-spacing: 0.4px;
+    }
+    .bus-sig {
+      font-size: 0.7rem;
+      color: #4ade80;
+      font-weight: 600;
+    }
+    .bus-lista {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .bus-lista li {
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .bus-lista li:last-child {
+      border-bottom: none;
+    }
+    .bus-lista li.hora-pasada {
+      color: var(--muted);
+      opacity: 0.55;
+    }
+    .bus-lista li.hora-proxima {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      font-weight: 700;
+    }
+    .bus-tag {
+      font-size: 0.66rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ade80;
+    }
+
     .toast {
       position: fixed;
       top: 58px; left: 50%; transform: translateX(-50%);
@@ -466,6 +541,16 @@
             <line x1="8.5" y1="17.5" x2="13" y2="17.5" stroke="#fbbf24"></line>
           </svg>
           <span>Agenda</span>
+        </button>
+        <button id="menu-autobuses" class="hamburger-item" type="button" role="menuitem" onclick="irASeccionDesdeMenu('autobuses')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="15" rx="3" stroke="#38bdf8" fill="rgba(56,189,248,0.16)"></rect>
+            <line x1="4" y1="12" x2="20" y2="12" stroke="#38bdf8"></line>
+            <circle cx="8" cy="15.5" r="1.2" fill="#4ade80" stroke="#4ade80"></circle>
+            <circle cx="16" cy="15.5" r="1.2" fill="#4ade80" stroke="#4ade80"></circle>
+            <path d="M7 18v2.5M17 18v2.5" stroke="#fbbf24"></path>
+          </svg>
+          <span>Horarios Autobuses</span>
         </button>
         <div class="hamburger-sep"></div>
         <button class="hamburger-item" type="button" role="menuitem" onclick="actualizarDesdeMenu()">
@@ -624,6 +709,34 @@
 
       <div id="listaReglas" class="lista-scroll"></div>
     </section>
+
+    <!-- VISTA 6: HORARIOS AUTOBUSES -->
+    <section id="vista-autobuses" class="hidden">
+      <div class="card compacta">
+        <div class="row">
+          <strong style="font-size:0.9rem;">Horarios Autobuses</strong>
+          <span class="sub" id="horaActualBuses"></span>
+        </div>
+      </div>
+
+      <div class="buses-grid">
+        <div class="bus-col">
+          <div class="bus-col-header">
+            <strong>TECOMÁN</strong>
+            <span class="bus-sig" id="sigTecoman"></span>
+          </div>
+          <ul class="bus-lista" id="listaTecoman"></ul>
+        </div>
+
+        <div class="bus-col">
+          <div class="bus-col-header">
+            <strong>MADRID</strong>
+            <span class="bus-sig" id="sigMadrid"></span>
+          </div>
+          <ul class="bus-lista" id="listaMadrid"></ul>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -631,7 +744,25 @@
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
     const STORAGE_LAST_TAB_KEY = 'pwa_hogar_ultima_seccion';
-    const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas'];
+    const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
+
+    const HORARIOS_AUTOBUSES = {
+      tecoman: [
+        '6:00 a. m.', '6:30 a. m.', '7:00 a. m.', '7:40 a. m.', '8:20 a. m.',
+        '9:00 a. m.', '9:40 a. m.', '10:20 a. m.', '11:00 a. m.', '11:40 a. m.',
+        '12:20 p. m.', '1:00 p. m.', '1:40 p. m.', '2:20 p. m.', '3:00 p. m.',
+        '3:40 p. m.', '4:20 p. m.', '5:00 p. m.', '5:40 p. m.', '6:20 p. m.',
+        '7:00 p. m.', '7:40 p. m.', '8:20 p. m.', '9:20 p. m.'
+      ],
+      madrid: [
+        '5:50 a. m.', '6:10 a. m.', '6:40 a. m.', '7:20 a. m.', '8:00 a. m.',
+        '8:40 a. m.', '9:20 a. m.', '10:00 a. m.', '10:40 a. m.', '11:20 a. m.',
+        '12:00 p. m.', '12:40 p. m.', '1:20 p. m.', '2:00 p. m.', '2:40 p. m.',
+        '3:20 p. m.', '4:00 p. m.', '4:40 p. m.', '5:20 p. m.', '6:00 p. m.',
+        '6:40 p. m.', '7:20 p. m.', '8:30 p. m.', '9:20 p. m.'
+      ]
+    };
+
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let perfilPendienteActivo = 'Kevin';
@@ -745,6 +876,9 @@
         const menuItem = document.getElementById('menu-' + t);
         if (menuItem) menuItem.classList.toggle('active', t === destino);
       });
+      if (destino === 'autobuses') {
+        renderHorariosAutobuses();
+      }
       if (persistir) {
         guardarUltimaSeccion(destino);
       }
@@ -772,6 +906,57 @@
         cerrarMenuHamburguesa();
       }
     });
+
+    /* ================= HORARIOS AUTOBUSES ================= */
+    function horaAMinutos(horaStr) {
+      const limpio = String(horaStr || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+      const [tiempo, periodo] = limpio.split(' ');
+      if (!tiempo || !periodo) return 0;
+      let [horas, minutos] = tiempo.split(':').map(Number);
+      if (periodo === 'pm' && horas !== 12) horas += 12;
+      if (periodo === 'am' && horas === 12) horas = 0;
+      return horas * 60 + (minutos || 0);
+    }
+
+    function renderColumnaBus(horas, ulId, sigId) {
+      const ul = document.getElementById(ulId);
+      const sigEl = document.getElementById(sigId);
+      if (!ul) return;
+
+      const ahora = new Date();
+      const minsAhora = ahora.getHours() * 60 + ahora.getMinutes();
+      let yaMarcoSiguiente = false;
+      let textoSiguiente = `Mañana: ${horas[0]}`;
+
+      ul.innerHTML = horas.map(h => {
+        const mins = horaAMinutos(h);
+        let clase = '';
+        let badge = '';
+
+        if (mins < minsAhora) {
+          clase = 'hora-pasada';
+        } else if (!yaMarcoSiguiente) {
+          clase = 'hora-proxima';
+          badge = `<span class="bus-tag">Próx.</span>`;
+          yaMarcoSiguiente = true;
+          textoSiguiente = `Próximo: ${h}`;
+        }
+
+        return `<li class="${clase}"><span>${h}</span>${badge}</li>`;
+      }).join('');
+
+      if (sigEl) sigEl.textContent = textoSiguiente;
+    }
+
+    function renderHorariosAutobuses() {
+      renderColumnaBus(HORARIOS_AUTOBUSES.tecoman, 'listaTecoman', 'sigTecoman');
+      renderColumnaBus(HORARIOS_AUTOBUSES.madrid, 'listaMadrid', 'sigMadrid');
+      const horaEl = document.getElementById('horaActualBuses');
+      if (horaEl) {
+        const ahora = new Date();
+        horaEl.textContent = `Hora: ${ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
+      }
+    }
 
     function obtenerMesActualLocal() {
       if (estadoApp.hoy && /^\d{4}-\d{2}/.test(estadoApp.hoy)) {
@@ -857,6 +1042,7 @@
       renderReglas();
       renderPendientes();
       renderNotas();
+      renderHorariosAutobuses();
     }
 
     function renderMovimientos() {
@@ -1525,6 +1711,7 @@
 
     (function init() {
       cambiarTab(obtenerUltimaSeccion(), false);
+      renderHorariosAutobuses();
       cargarEstado(false);
     })();
   </script>
