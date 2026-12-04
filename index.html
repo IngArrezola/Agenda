@@ -11,27 +11,27 @@
   <meta property="og:site_name" content="HogarApp" />
   <meta property="og:title" content="HogarApp" />
   <meta property="og:description" content="Avisos, despensa semanal, pendientes y notas del hogar." />
-  <meta property="og:url" content="https://ingarrezola.github.io/Agenda/" />
-  <meta property="og:image" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
-  <meta property="og:image:secure_url" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
+  <meta property="og:url" content="https://ingarrezola.github.io/HogarApp/" />
+  <meta property="og:image" content="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg" />
+  <meta property="og:image:secure_url" content="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:alt" content="HogarApp" />
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="HogarApp" />
   <meta name="twitter:description" content="Avisos, despensa semanal, pendientes y notas del hogar." />
-  <meta name="twitter:image" content="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg" />
+  <meta name="twitter:image" content="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg" />
 
   <link
     id="favicon-casita"
     rel="icon"
     type="image/jpeg"
-    href="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg"
+    href="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg"
   />
   <link
     id="apple-touch-icon"
     rel="apple-touch-icon"
-    href="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg"
+    href="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg"
   />
   <style>
     :root {
@@ -663,7 +663,7 @@
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
         <img
-          src="https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg"
+          src="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg"
           alt="HogarApp"
           onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
         />
@@ -996,7 +996,7 @@
     };
 
     const STORAGE_SESION_CORREO = 'hogarapp_sesion_correo_v1';
-    const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
+    const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg';
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
 
     const HORARIOS_AUTOBUSES = {
@@ -2387,8 +2387,8 @@
         const manifest = {
           name: 'HogarApp',
           short_name: 'HogarApp',
-          start_url: 'https://ingarrezola.github.io/Agenda/',
-          scope: 'https://ingarrezola.github.io/Agenda/',
+          start_url: 'https://ingarrezola.github.io/HogarApp/',
+          scope: 'https://ingarrezola.github.io/HogarApp/',
           display: 'standalone',
           background_color: '#0f172a',
           theme_color: '#0f172a',
@@ -2414,7 +2414,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'hogarapp-offline-v10';
+          const CACHE_NAME = 'hogarapp-offline-v11';
           const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
