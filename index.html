@@ -127,8 +127,8 @@
 
     .perfiles-bar {
       display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
+      gap: 5px;
+      flex-wrap: wrap;
     }
 
     .item-completado .prod-texto {
@@ -136,18 +136,6 @@
       color: var(--muted);
     }
 
-    .spinner {
-      width: 13px;
-      height: 13px;
-      border: 2px solid currentColor;
-      border-top-color: transparent;
-      border-radius: 50%;
-      animation: girar 0.65s linear infinite;
-      display: inline-block;
-    }
-    @keyframes girar {
-      to { transform: rotate(360deg); }
-    }
     .check-pop {
       display: inline-block;
       animation: popCheck 0.28s ease;
@@ -170,9 +158,42 @@
       transition: opacity 0.22s ease, max-height 0.25s ease, padding 0.25s ease, margin 0.25s ease, transform 0.22s ease;
     }
 
-    main { padding: 10px 14px; max-width: 540px; margin: 0 auto; }
+    main {
+      padding: 10px 14px;
+      max-width: 540px;
+      margin: 0 auto;
+      transition: max-width 0.2s ease;
+    }
+    main.wide-mode {
+      max-width: 960px;
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 680px) {
+      .split-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .split-grid .card.compacta {
+        padding: 8px;
+      }
+      .split-grid .btn.sm {
+        padding: 4px 7px;
+        font-size: 0.7rem;
+      }
+      .split-grid input,
+      .split-grid textarea {
+        font-size: 0.9rem;
+        padding: 7px 8px;
+      }
+    }
+
     .lista-scroll {
-      max-height: 56vh;
+      max-height: 52vh;
       overflow-y: auto;
       padding-right: 2px;
       scrollbar-width: thin;
@@ -227,7 +248,7 @@
       font-weight: 600;
       color: var(--muted);
     }
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 8px 10px;
       border-radius: 9px;
@@ -235,6 +256,11 @@
       background: var(--bg);
       color: var(--text);
       font-size: 1rem;
+      font-family: inherit;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 62px;
     }
 
     .stepper {
@@ -285,6 +311,7 @@
     .item-check { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
     .item-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
     .prod-texto { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nota-texto { font-size: 0.86rem; white-space: pre-wrap; word-break: break-word; flex: 1; min-width: 0; }
 
     nav.bottom {
       position: fixed;
@@ -352,7 +379,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <main>
+  <main id="mainContainer">
     <!-- VISTA 1: AVISOS -->
     <section id="vista-avisos">
       <div id="listaMovimientos" class="lista-scroll"></div>
@@ -385,7 +412,7 @@
 
       <div class="row" style="margin-bottom:6px;">
         <button class="btn secondary sm" id="filtroPend" onclick="setFiltroDespensa('Pendiente')">Pendientes</button>
-        <button class="btn danger sm" onclick="limpiarTodaDespensa()">Limpiar todo</button>
+        <button class="btn danger sm" onclick="limpiarTodaDespensa()">Limpiar Todo</button>
       </div>
 
       <div id="listaDespensa" class="lista-scroll"></div>
@@ -433,36 +460,72 @@
       <div id="listaReglas" class="lista-scroll"></div>
     </section>
 
-    <!-- VISTA 4: PENDIENTES -->
+    <!-- VISTA 4: PENDIENTES + NOTAS (LADO DERECHO) -->
     <section id="vista-pendientes" class="hidden">
-      <div class="card compacta">
-        <div class="row" style="margin-bottom:8px;">
-          <strong style="font-size:0.9rem;">Pendientes</strong>
-          <div class="perfiles-bar" style="margin-bottom:0;">
-            <button id="perfil-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilPendientes('Kevin')">Kevin</button>
-            <button id="perfil-Brenda" class="btn secondary sm" onclick="cambiarPerfilPendientes('Brenda')">Brenda</button>
+      <div class="split-grid">
+        <!-- COLUMNA IZQUIERDA: PENDIENTES -->
+        <div>
+          <div class="card compacta">
+            <div class="row" style="margin-bottom:8px;">
+              <strong style="font-size:0.9rem;">Pendientes</strong>
+              <div class="perfiles-bar">
+                <button id="perfil-pend-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilPendientes('Kevin')">Kevin</button>
+                <button id="perfil-pend-Brenda" class="btn secondary sm" onclick="cambiarPerfilPendientes('Brenda')">Brenda</button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field full">
+                <label id="lblPendientePara" for="pendienteTexto">Pendiente Para Kevin</label>
+                <input
+                  id="pendienteTexto"
+                  type="text"
+                  placeholder="Escribe un pendiente..."
+                  oninput="this.value = capitalizarPalabras(this.value)"
+                />
+              </div>
+              <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
+            </div>
           </div>
+
+          <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
+            <button class="btn danger sm" onclick="limpiarTodosPendientes()">Limpiar Todo</button>
+          </div>
+
+          <div id="listaPendientes" class="lista-scroll"></div>
         </div>
 
-        <div class="form-grid">
-          <div class="field full">
-            <label for="pendienteTexto">Pendiente para <span id="lblPerfilActual">Kevin</span></label>
-            <input
-              id="pendienteTexto"
-              type="text"
-              placeholder="Escribe un pendiente..."
-              oninput="this.value = capitalizarPalabras(this.value)"
-            />
+        <!-- COLUMNA DERECHA: NOTAS -->
+        <div>
+          <div class="card compacta">
+            <div class="row" style="margin-bottom:8px;">
+              <strong style="font-size:0.9rem;">Notas</strong>
+              <div class="perfiles-bar">
+                <button id="perfil-nota-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilNotas('Kevin')">Kevin</button>
+                <button id="perfil-nota-Brenda" class="btn secondary sm" onclick="cambiarPerfilNotas('Brenda')">Brenda</button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field full">
+                <label id="lblNotaPara" for="notaTexto">Nota Para Kevin</label>
+                <textarea
+                  id="notaTexto"
+                  placeholder="Escribe una nota..."
+                  oninput="this.value = capitalizarPalabras(this.value)"
+                ></textarea>
+              </div>
+              <button id="btnGuardarNota" class="btn full" onclick="agregarNota()">Guardar Nota</button>
+            </div>
           </div>
-          <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
+
+          <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
+            <button class="btn danger sm" onclick="limpiarTodasNotas()">Limpiar Todo</button>
+          </div>
+
+          <div id="listaNotas" class="lista-scroll"></div>
         </div>
       </div>
-
-      <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
-        <button class="btn danger sm" onclick="limpiarTodosPendientes()">Limpiar todo</button>
-      </div>
-
-      <div id="listaPendientes" class="lista-scroll"></div>
     </section>
   </main>
 
@@ -505,9 +568,10 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzBD9ayhctUQ2JL7zY2RATrORR_24E7CB9IpRVLYXm8SrF6aHKmZB1LrzkduEgJ-WcYlw/exec';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
-    let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], semanaActual: '' };
+    let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let perfilPendienteActivo = 'Kevin';
+    let perfilNotaActivo = 'Kevin';
     let reglaEditandoFila = null;
     let tempIdCounter = -1;
 
@@ -515,9 +579,14 @@
       return API_URL;
     }
 
+    function normalizarPerfil(perfil) {
+      return String(perfil || 'Kevin').trim().toLowerCase() === 'brenda' ? 'Brenda' : 'Kevin';
+    }
+
     function guardarCacheLocal() {
       try {
         if (!Array.isArray(estadoApp.pendientes)) estadoApp.pendientes = [];
+        if (!Array.isArray(estadoApp.notas)) estadoApp.notas = [];
         localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
       } catch (_) {}
     }
@@ -566,6 +635,7 @@
         document.getElementById('vista-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
       });
+      document.getElementById('mainContainer').classList.toggle('wide-mode', tab === 'pendientes');
     }
 
     function obtenerMesActualLocal() {
@@ -622,7 +692,8 @@
         estadoApp = {
           ...estadoApp,
           ...parsed,
-          pendientes: Array.isArray(parsed.pendientes) ? parsed.pendientes : []
+          pendientes: Array.isArray(parsed.pendientes) ? parsed.pendientes : [],
+          notas: Array.isArray(parsed.notas) ? parsed.notas : []
         };
         renderTodo();
       }
@@ -632,7 +703,8 @@
         estadoApp = {
           ...estadoApp,
           ...data,
-          pendientes: Array.isArray(data.pendientes) ? data.pendientes : (estadoApp.pendientes || [])
+          pendientes: Array.isArray(data.pendientes) ? data.pendientes : (estadoApp.pendientes || []),
+          notas: Array.isArray(data.notas) ? data.notas : (estadoApp.notas || [])
         };
         guardarCacheLocal();
         document.getElementById('estadoSync').textContent = `Actualizado · Hoy ${data.hoy}`;
@@ -648,6 +720,7 @@
       renderDespensa();
       renderReglas();
       renderPendientes();
+      renderNotas();
     }
 
     function renderMovimientos() {
@@ -864,18 +937,21 @@
       }
     }
 
+    /* ================= PENDIENTES POR PERFIL ================= */
     function cambiarPerfilPendientes(perfil) {
-      perfilPendienteActivo = perfil;
-      document.getElementById('lblPerfilActual').textContent = perfil;
+      perfilPendienteActivo = normalizarPerfil(perfil);
+      document.getElementById('lblPendientePara').textContent = `Pendiente Para ${perfilPendienteActivo}`;
       ['Kevin', 'Brenda'].forEach(p => {
-        const btn = document.getElementById('perfil-' + p);
-        if (btn) btn.classList.toggle('perfil-activo', p === perfil);
+        const btn = document.getElementById('perfil-pend-' + p);
+        if (btn) btn.classList.toggle('perfil-activo', p === perfilPendienteActivo);
       });
       renderPendientes();
     }
 
     function renderPendientes() {
-      const items = (estadoApp.pendientes || []).filter(p => (p.perfil || 'Kevin') === perfilPendienteActivo);
+      const items = (estadoApp.pendientes || []).filter(
+        p => normalizarPerfil(p.perfil) === perfilPendienteActivo
+      );
       const cont = document.getElementById('listaPendientes');
       if (!items.length) {
         cont.innerHTML = `<div class="card compacta sub">No hay pendientes para ${perfilPendienteActivo}.</div>`;
@@ -901,13 +977,14 @@
       const raw = document.getElementById('pendienteTexto').value.trim();
       const texto = capitalizarPalabras(raw);
       if (!texto) return mostrarToast('Escribe un pendiente');
+      const perfil = perfilPendienteActivo;
       const btn = document.getElementById('btnGuardarPendiente');
       const filaTemp = tempIdCounter--;
 
       estadoApp.pendientes = estadoApp.pendientes || [];
       estadoApp.pendientes.unshift({
         fila: filaTemp,
-        perfil: perfilPendienteActivo,
+        perfil,
         texto,
         estado: 'Pendiente'
       });
@@ -924,11 +1001,11 @@
           btn.innerHTML = 'Guardar Pendiente';
         }, 320);
       }
-      mostrarToast(`Guardado para ${perfilPendienteActivo}`);
+      mostrarToast(`Guardado para ${perfil}`);
 
       sincronizarFondo({
         action: 'agregarPendiente',
-        pendiente: { texto, perfil: perfilPendienteActivo }
+        pendiente: { texto, perfil }
       });
     }
 
@@ -942,13 +1019,14 @@
     }
 
     function limpiarTodosPendientes() {
-      const delPerfil = (estadoApp.pendientes || []).filter(p => (p.perfil || 'Kevin') === perfilPendienteActivo);
+      const perfil = perfilPendienteActivo;
+      const delPerfil = (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) === perfil);
       if (!delPerfil.length) return;
       const filas = delPerfil.map(p => p.fila).filter(f => f > 0);
-      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => (p.perfil || 'Kevin') !== perfilPendienteActivo);
+      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) !== perfil);
       guardarCacheLocal();
       renderPendientes();
-      mostrarToast(`Lista de ${perfilPendienteActivo} limpiada`);
+      mostrarToast(`Pendientes de ${perfil} limpiados`);
 
       filas.forEach(fila => {
         sincronizarFondo({
@@ -974,6 +1052,112 @@
       if (fila > 0) {
         sincronizarFondo({
           action: 'eliminarPendiente',
+          fila
+        });
+      }
+    }
+
+    /* ================= NOTAS POR PERFIL ================= */
+    function cambiarPerfilNotas(perfil) {
+      perfilNotaActivo = normalizarPerfil(perfil);
+      document.getElementById('lblNotaPara').textContent = `Nota Para ${perfilNotaActivo}`;
+      ['Kevin', 'Brenda'].forEach(p => {
+        const btn = document.getElementById('perfil-nota-' + p);
+        if (btn) btn.classList.toggle('perfil-activo', p === perfilNotaActivo);
+      });
+      renderNotas();
+    }
+
+    function renderNotas() {
+      const items = (estadoApp.notas || []).filter(
+        n => normalizarPerfil(n.perfil) === perfilNotaActivo
+      );
+      const cont = document.getElementById('listaNotas');
+      if (!items.length) {
+        cont.innerHTML = `<div class="card compacta sub">No hay notas para ${perfilNotaActivo}.</div>`;
+        return;
+      }
+
+      cont.innerHTML = items.map(n => {
+        const textoCap = capitalizarPalabras(n.texto);
+        return `
+          <div id="item-nota-${n.fila}" class="card compacta row no-wrap" style="align-items:flex-start;">
+            <div class="nota-texto">${textoCap}</div>
+            <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarNota(${n.fila}, this)">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function agregarNota() {
+      const raw = document.getElementById('notaTexto').value.trim();
+      const texto = capitalizarPalabras(raw);
+      if (!texto) return mostrarToast('Escribe una nota');
+      const perfil = perfilNotaActivo;
+      const btn = document.getElementById('btnGuardarNota');
+      const filaTemp = tempIdCounter--;
+
+      estadoApp.notas = estadoApp.notas || [];
+      estadoApp.notas.unshift({
+        fila: filaTemp,
+        perfil,
+        texto
+      });
+      guardarCacheLocal();
+
+      document.getElementById('notaTexto').value = '';
+      renderNotas();
+
+      if (btn) {
+        btn.className = 'btn completado full';
+        btn.innerHTML = `<span class="check-pop">✓</span> Guardada`;
+        setTimeout(() => {
+          btn.className = 'btn full';
+          btn.innerHTML = 'Guardar Nota';
+        }, 320);
+      }
+      mostrarToast(`Nota guardada para ${perfil}`);
+
+      sincronizarFondo({
+        action: 'agregarNota',
+        nota: { texto, perfil }
+      });
+    }
+
+    function limpiarTodasNotas() {
+      const perfil = perfilNotaActivo;
+      const delPerfil = (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) === perfil);
+      if (!delPerfil.length) return;
+      const filas = delPerfil.map(n => n.fila).filter(f => f > 0);
+      estadoApp.notas = (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) !== perfil);
+      guardarCacheLocal();
+      renderNotas();
+      mostrarToast(`Notas de ${perfil} limpiadas`);
+
+      filas.forEach(fila => {
+        sincronizarFondo({
+          action: 'eliminarNota',
+          fila
+        });
+      });
+    }
+
+    async function borrarNota(fila, btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      const tarjeta = document.getElementById(`item-nota-${fila}`);
+      if (tarjeta) {
+        tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
+        requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
+        await new Promise(r => setTimeout(r, 240));
+      }
+      estadoApp.notas = (estadoApp.notas || []).filter(n => n.fila !== fila);
+      guardarCacheLocal();
+      renderNotas();
+      mostrarToast('Eliminada');
+
+      if (fila > 0) {
+        sincronizarFondo({
+          action: 'eliminarNota',
           fila
         });
       }
