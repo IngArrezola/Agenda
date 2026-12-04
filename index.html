@@ -315,6 +315,18 @@
       width: 100%;
       margin: 0 auto;
     }
+    .error-db-banner {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
     .lista-scroll {
       max-height: 68vh;
       overflow-y: auto;
@@ -401,51 +413,6 @@
       min-height: 70px;
       overflow-wrap: anywhere;
       word-break: break-word;
-    }
-
-    .stepper {
-      display: flex;
-      align-items: stretch;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      background: var(--bg);
-      overflow: hidden;
-    }
-    .stepper input {
-      border: none;
-      background: transparent;
-      text-align: center;
-      padding: 8px 6px;
-      font-size: 1rem;
-      -moz-appearance: textfield;
-    }
-    .stepper input::-webkit-outer-spin-button,
-    .stepper input::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    .stepper-btns {
-      display: flex;
-      flex-direction: column;
-      border-left: 1px solid var(--border);
-      background: var(--card-2);
-      flex-shrink: 0;
-    }
-    .stepper-btns button {
-      flex: 1;
-      border: none;
-      background: transparent;
-      color: #4ade80;
-      font-size: 0.65rem;
-      line-height: 1;
-      padding: 2px 8px;
-      cursor: pointer;
-    }
-    .stepper-btns button:first-child {
-      border-bottom: 1px solid var(--border);
-    }
-    .stepper-btns button:active {
-      background: rgba(34, 197, 94, 0.2);
     }
 
     .full { grid-column: 1 / -1; }
@@ -566,11 +533,11 @@
       flex-shrink: 0;
     }
 
-    /* Overlay de actualización en media pantalla */
+    /* Overlay de actualización / confirmación en media pantalla */
     .sync-overlay {
       position: fixed;
       inset: 0;
-      z-index: 50;
+      z-index: 1000;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -777,6 +744,8 @@
   <div class="toast" id="toast"></div>
 
   <main>
+    <div id="errorDbBanner" class="error-db-banner hidden">Error: Falta vincular la base de datos</div>
+
     <!-- VISTA 1: AVISOS -->
     <section id="vista-avisos">
       <div id="listaMovimientos" class="lista-scroll"></div>
@@ -815,20 +784,16 @@
       <div id="listaDespensa" class="lista-scroll"></div>
     </section>
 
-    <!-- VISTA 3: PENDIENTES -->
+    <!-- VISTA 3: PENDIENTES (LISTA ÚNICA) -->
     <section id="vista-pendientes" class="hidden">
       <div class="card compacta">
         <div class="row" style="margin-bottom:8px;">
           <strong style="font-size:0.9rem;">Pendientes</strong>
-          <div class="perfiles-bar">
-            <button id="perfil-pend-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilPendientes('Kevin')">Kevin</button>
-            <button id="perfil-pend-Brenda" class="btn secondary sm" onclick="cambiarPerfilPendientes('Brenda')">Brenda</button>
-          </div>
         </div>
 
         <div class="form-grid">
           <div class="field full">
-            <label id="lblPendientePara" for="pendienteTexto">Pendiente Para Kevin</label>
+            <label for="pendienteTexto">Pendiente</label>
             <input
               id="pendienteTexto"
               type="text"
@@ -847,20 +812,16 @@
       <div id="listaPendientes" class="lista-scroll"></div>
     </section>
 
-    <!-- VISTA 4: NOTAS -->
+    <!-- VISTA 4: NOTAS (LISTA ÚNICA) -->
     <section id="vista-notas" class="hidden">
       <div class="card compacta">
         <div class="row" style="margin-bottom:8px;">
           <strong style="font-size:0.9rem;">Notas</strong>
-          <div class="perfiles-bar">
-            <button id="perfil-nota-Kevin" class="btn secondary sm perfil-activo" onclick="cambiarPerfilNotas('Kevin')">Kevin</button>
-            <button id="perfil-nota-Brenda" class="btn secondary sm" onclick="cambiarPerfilNotas('Brenda')">Brenda</button>
-          </div>
         </div>
 
         <div class="form-grid">
           <div class="field full">
-            <label id="lblNotaPara" for="notaTexto">Nota Para Kevin</label>
+            <label for="notaTexto">Nota</label>
             <textarea
               id="notaTexto"
               placeholder="Escribe una nota..."
@@ -884,11 +845,11 @@
         <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Agenda</strong>
         <div class="form-grid">
           <div class="field">
-            <label for="reglaConcepto">Servicio</label>
+            <label for="reglaConcepto">Nombre Del Evento</label>
             <input
               id="reglaConcepto"
               type="text"
-              placeholder="Ej. Pagar Luz"
+              placeholder="Ej. Cita Médica, Pagar Luz"
               oninput="this.value = capitalizarPalabras(this.value)"
             />
           </div>
@@ -901,19 +862,9 @@
               oninput="this.value = capitalizarPalabras(this.value)"
             />
           </div>
-          <div class="field">
-            <label for="reglaDia">Fecha Del Evento</label>
-            <input id="reglaDia" type="text" inputmode="numeric" placeholder="Ej. 15" />
-          </div>
-          <div class="field">
-            <label for="reglaAviso">Notificacion Antes Del Evento</label>
-            <div class="stepper">
-              <input id="reglaAviso" type="number" inputmode="numeric" value="" min="0" max="30" placeholder="Días" />
-              <div class="stepper-btns">
-                <button type="button" aria-label="Subir notificación" onclick="ajustarDiasAviso(1)">▲</button>
-                <button type="button" aria-label="Bajar notificación" onclick="ajustarDiasAviso(-1)">▼</button>
-              </div>
-            </div>
+          <div class="field full">
+            <label for="reglaFecha">Fecha Del Evento</label>
+            <input id="reglaFecha" type="date" />
           </div>
           <button id="btnGuardarRegla" class="btn full" onclick="guardarRegla()">Guardar Agenda</button>
         </div>
@@ -960,11 +911,54 @@
   </main>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwhvqiPqagaSkxDagXgZa1czlR7H7vcq2SsOZa_S8uwcvn8GGmX_r41i4LQ9t4PTRpuAQ/exec';
+    /* =========================================================================
+       BASE DE DATOS AISLADA POR ENLACE (?db=...)
+       - Cada enlace con ?db=<clave> es el perfil de esa base de datos.
+       - Si falta ?db= o no existe, muestra "Error: Falta vincular la base de datos"
+         y no consulta ni mezcla datos.
+       ========================================================================= */
+    const BASES_POR_ENLACE = {
+      kevin: {
+        apiUrl: 'https://script.google.com/macros/s/AKfycbyFnyextYe7ZUZRokxTg12EnENSCyb9HP51y37Pg1Z7GKvjmoaui3CbK4hbl9HZsiclXw/exec',
+        scopeId: 'db_kevin'
+      }
+      // Para agregar otro usuario/base:
+      // juan: {
+      //   apiUrl: 'https://script.google.com/macros/s/URL_WEBAPP_DE_JUAN/exec',
+      //   scopeId: 'db_juan'
+      // }
+    };
+
+    const MENSAJE_SIN_BASE = 'Error: Falta vincular la base de datos';
+
+    function resolverInstanciaDb() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const clave = String(params.get('db') || '').trim().toLowerCase();
+        if (clave && BASES_POR_ENLACE[clave] && BASES_POR_ENLACE[clave].apiUrl) {
+          return {
+            valido: true,
+            clave: clave,
+            apiUrl: String(BASES_POR_ENLACE[clave].apiUrl).trim(),
+            scopeId: String(BASES_POR_ENLACE[clave].scopeId || `db_${clave}`).trim()
+          };
+        }
+      } catch (_) {}
+
+      return {
+        valido: false,
+        clave: '',
+        apiUrl: '',
+        scopeId: 'db_no_vinculada'
+      };
+    }
+
+    const INSTANCIA_DB = resolverInstanciaDb();
+    const API_URL = INSTANCIA_DB.valido ? INSTANCIA_DB.apiUrl : '';
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
-    const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
-    const STORAGE_LAST_TAB_KEY = 'pwa_hogar_ultima_seccion';
-    const STORAGE_OUTBOX_KEY = 'pwa_hogar_outbox_v1';
+    const STORAGE_CACHE_KEY = `pwa_hogar_cache_${INSTANCIA_DB.scopeId}`;
+    const STORAGE_LAST_TAB_KEY = `pwa_hogar_ultima_seccion_${INSTANCIA_DB.scopeId}`;
+    const STORAGE_OUTBOX_KEY = `pwa_hogar_outbox_v1_${INSTANCIA_DB.scopeId}`;
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
 
     const HORARIOS_AUTOBUSES = {
@@ -987,25 +981,32 @@
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let filtroBuses = 'todos';
-    let perfilPendienteActivo = 'Kevin';
-    let perfilNotaActivo = 'Kevin';
     let reglaEditandoFila = null;
     let pendienteEditandoFila = null;
     let notaEditandoFila = null;
     let tempIdCounter = -1;
     let procesandoCola = false;
     let overlayTimer = null;
+    let overlayDoneTimer = null;
     const confirmacionesLimpiar = {};
 
     function getApiUrl() {
-      return API_URL;
+      return INSTANCIA_DB.valido ? API_URL : '';
     }
 
-    function normalizarPerfil(perfil) {
-      return String(perfil || 'Kevin').trim().toLowerCase() === 'brenda' ? 'Brenda' : 'Kevin';
+    function actualizarEstadoVinculoUI() {
+      const banner = document.getElementById('errorDbBanner');
+      if (!banner) return;
+      if (!INSTANCIA_DB.valido) {
+        banner.textContent = MENSAJE_SIN_BASE;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
     }
 
     function guardarUltimaSeccion(tab) {
+      if (!INSTANCIA_DB.valido) return;
       try {
         if (SECCIONES.includes(tab)) {
           localStorage.setItem(STORAGE_LAST_TAB_KEY, tab);
@@ -1014,6 +1015,7 @@
     }
 
     function obtenerUltimaSeccion() {
+      if (!INSTANCIA_DB.valido) return 'avisos';
       try {
         const saved = localStorage.getItem(STORAGE_LAST_TAB_KEY);
         return SECCIONES.includes(saved) ? saved : 'avisos';
@@ -1023,6 +1025,7 @@
     }
 
     function guardarCacheLocal() {
+      if (!INSTANCIA_DB.valido) return;
       try {
         if (!Array.isArray(estadoApp.pendientes)) estadoApp.pendientes = [];
         if (!Array.isArray(estadoApp.notas)) estadoApp.notas = [];
@@ -1030,20 +1033,21 @@
       } catch (_) {}
     }
 
-    /* ================= ANIMACIÓN DE ACTUALIZACIÓN ================= */
-    function iniciarAnimacionActualizacion() {
+    /* ================= ANIMACIÓN DE ACTUALIZACIÓN / GUARDADO ================= */
+    function iniciarAnimacionEstado(textoCargando = 'Actualizando...') {
       clearTimeout(overlayTimer);
+      clearTimeout(overlayDoneTimer);
       const overlay = document.getElementById('syncOverlay');
       const box = document.getElementById('syncBox');
       const label = document.getElementById('syncLabel');
       if (!overlay || !box || !label) return;
       box.classList.remove('done');
-      label.textContent = 'Actualizando...';
+      label.textContent = textoCargando;
       overlay.setAttribute('aria-hidden', 'false');
       requestAnimationFrame(() => overlay.classList.add('visible'));
     }
 
-    function finalizarAnimacionActualizacion(textoFinal = 'Actualización Completa') {
+    function finalizarAnimacionEstado(textoFinal = 'Actualización Completa') {
       const overlay = document.getElementById('syncOverlay');
       const box = document.getElementById('syncBox');
       const label = document.getElementById('syncLabel');
@@ -1056,15 +1060,24 @@
       overlayTimer = setTimeout(() => {
         overlay.classList.remove('visible');
         overlay.setAttribute('aria-hidden', 'true');
-        overlayTimer = setTimeout(() => {
+        overlayDoneTimer = setTimeout(() => {
           box.classList.remove('done');
           label.textContent = 'Actualizando...';
         }, 300);
       }, 850);
     }
 
+    function iniciarAnimacionActualizacion() {
+      iniciarAnimacionEstado('Actualizando...');
+    }
+
+    function finalizarAnimacionActualizacion(textoFinal = 'Actualización Completa') {
+      finalizarAnimacionEstado(textoFinal);
+    }
+
     /* ================= COLA OFFLINE (OUTBOX) ================= */
     function leerColaOffline() {
+      if (!INSTANCIA_DB.valido) return [];
       try {
         const raw = localStorage.getItem(STORAGE_OUTBOX_KEY);
         const arr = raw ? JSON.parse(raw) : [];
@@ -1075,6 +1088,7 @@
     }
 
     function guardarColaOffline(cola) {
+      if (!INSTANCIA_DB.valido) return;
       try {
         localStorage.setItem(STORAGE_OUTBOX_KEY, JSON.stringify(cola));
       } catch (_) {}
@@ -1095,13 +1109,14 @@
     }
 
     function encolarAccionOffline(payload) {
+      if (!INSTANCIA_DB.valido) return;
       const cola = leerColaOffline();
       cola.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), payload });
       guardarColaOffline(cola);
     }
 
     async function procesarColaOffline() {
-      if (procesandoCola || !navigator.onLine) return;
+      if (procesandoCola || !navigator.onLine || !INSTANCIA_DB.valido) return;
       const cola = leerColaOffline();
       if (!cola.length) return;
 
@@ -1138,6 +1153,11 @@
     }
 
     function sincronizarFondo(payload, mensajeError = 'Guardado localmente (se enviará al haber red)', onSuccess = null) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        mostrarToast(MENSAJE_SIN_BASE);
+        return;
+      }
       if (!navigator.onLine) {
         encolarAccionOffline(payload);
         return;
@@ -1176,16 +1196,6 @@
       el.style.display = 'block';
       clearTimeout(window._t);
       window._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
-    }
-
-    function ajustarDiasAviso(delta) {
-      const input = document.getElementById('reglaAviso');
-      const min = Number(input.min || 0);
-      const max = Number(input.max || 30);
-      const actual = parseInt(input.value, 10);
-      const base = isNaN(actual) ? (delta > 0 ? -1 : 1) : actual;
-      const siguiente = Math.min(max, Math.max(min, base + delta));
-      input.value = siguiente;
     }
 
     function cerrarMenuHamburguesa() {
@@ -1230,6 +1240,11 @@
 
     function actualizarDesdeMenu() {
       cerrarMenuHamburguesa();
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        mostrarToast(MENSAJE_SIN_BASE);
+        return;
+      }
       cargarEstado(true, true);
     }
 
@@ -1367,15 +1382,20 @@
 
     /* ================= CONFIRMACIÓN SUAVE LIMPIAR TODO ================= */
     function confirmarLimpiar(tipo, btnEl) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const mapa = {
         despensa: { fn: limpiarTodaDespensa, count: () => (estadoApp.despensa || []).length },
         pendientes: {
           fn: limpiarTodosPendientes,
-          count: () => (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) === perfilPendienteActivo).length
+          count: () => (estadoApp.pendientes || []).length
         },
         notas: {
           fn: limpiarTodasNotas,
-          count: () => (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) === perfilNotaActivo).length
+          count: () => (estadoApp.notas || []).length
         }
       };
       const conf = mapa[tipo];
@@ -1405,34 +1425,17 @@
       }, 3000);
     }
 
-    function obtenerMesActualLocal() {
-      if (estadoApp.hoy && /^\d{4}-\d{2}/.test(estadoApp.hoy)) {
-        return estadoApp.hoy.slice(0, 7);
-      }
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    }
-
-    function calcularFechasLocales(yyyyMm, reglaDia, diasAviso) {
-      const [yStr, mStr] = String(yyyyMm || '').split('-');
-      const anio = parseInt(yStr, 10) || new Date().getFullYear();
-      const mesIdx0 = (parseInt(mStr, 10) || (new Date().getMonth() + 1)) - 1;
-      const ultimoDia = new Date(anio, mesIdx0 + 1, 0).getDate();
-      let diaEvento = 1;
-      if (String(reglaDia).trim().toUpperCase() === 'FIN_DE_MES') {
-        diaEvento = ultimoDia;
-      } else {
-        diaEvento = Math.min(Math.max(parseInt(reglaDia, 10) || 1, 1), ultimoDia);
-      }
-      const fechaEventoObj = new Date(anio, mesIdx0, diaEvento);
-      const diasPre = Math.max(0, Number(diasAviso || 0));
-      const fechaAvisoObj = new Date(fechaEventoObj.getFullYear(), fechaEventoObj.getMonth(), fechaEventoObj.getDate() - diasPre);
-      const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      return { fechaEvento: fmt(fechaEventoObj), fechaAviso: fmt(fechaAvisoObj) };
+    function calcularFechaAvisoAutomatica(fechaEventoStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fechaEventoStr || ''))) return '';
+      const [y, m, d] = fechaEventoStr.split('-').map(Number);
+      const ev = new Date(y, m - 1, d);
+      const aviso = new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 2);
+      return `${aviso.getFullYear()}-${String(aviso.getMonth() + 1).padStart(2, '0')}-${String(aviso.getDate()).padStart(2, '0')}`;
     }
 
     async function apiGet(params = {}) {
       const base = getApiUrl();
+      if (!base) throw new Error(MENSAJE_SIN_BASE);
       const qs = new URLSearchParams(params).toString();
       const res = await fetch(`${base}?${qs}`);
       const data = await res.json();
@@ -1442,6 +1445,7 @@
 
     async function apiPost(payload) {
       const base = getApiUrl();
+      if (!base) throw new Error(MENSAJE_SIN_BASE);
       const res = await fetch(base, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1453,6 +1457,18 @@
     }
 
     async function cargarEstado(forzarRed = false, mostrarAnimacion = false) {
+      actualizarEstadoVinculoUI();
+      if (!INSTANCIA_DB.valido) {
+        estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
+        renderTodo();
+        if (mostrarAnimacion) {
+          finalizarAnimacionEstado(MENSAJE_SIN_BASE);
+        } else {
+          mostrarToast(MENSAJE_SIN_BASE);
+        }
+        return;
+      }
+
       const cached = localStorage.getItem(STORAGE_CACHE_KEY);
       if (cached && !forzarRed) {
         const parsed = JSON.parse(cached);
@@ -1508,7 +1524,7 @@
       const movs = estadoApp.movimientos || [];
       const cont = document.getElementById('listaMovimientos');
       if (!movs.length) {
-        cont.innerHTML = `<div class="card compacta sub">No hay avisos. Crea un registro en Agenda.</div>`;
+        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay avisos. Crea un evento en Agenda.' : MENSAJE_SIN_BASE}</div>`;
         return;
       }
 
@@ -1553,8 +1569,17 @@
     }
 
     async function enviarReglaAAvisos(regla, btnEl) {
-      const mes = obtenerMesActualLocal();
-      const fechas = calcularFechasLocales(mes, regla.reglaDia, regla.diasAviso);
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
+      const fechaEvento = String(regla.fechaEvento || regla.reglaDia || '').slice(0, 10);
+      const mes = /^\d{4}-\d{2}/.test(fechaEvento)
+        ? fechaEvento.slice(0, 7)
+        : (estadoApp.hoy && /^\d{4}-\d{2}/.test(estadoApp.hoy) ? estadoApp.hoy.slice(0, 7) : new Date().toISOString().slice(0, 7));
+      const fechaAviso = calcularFechaAvisoAutomatica(fechaEvento);
+
       estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
         r.fila !== regla.fila && String(r.concepto).toLowerCase() !== String(regla.concepto).toLowerCase()
       );
@@ -1566,8 +1591,8 @@
         mes,
         concepto: regla.concepto,
         tipo: regla.tipo || 'General',
-        fechaEvento: fechas.fechaEvento,
-        fechaAviso: fechas.fechaAviso,
+        fechaEvento,
+        fechaAviso,
         monto: Number(regla.montoEstimado || 0),
         estado: 'Pendiente',
         fechaConfirmacion: '',
@@ -1583,7 +1608,7 @@
         action: 'enviarReglaAAvisos',
         mes,
         fila: regla.fila > 0 ? regla.fila : null,
-        regla
+        regla: { ...regla, fechaEvento }
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
         if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
@@ -1594,6 +1619,11 @@
     }
 
     async function cambiarEstadoMov(fila, estado, conceptoCodificado, btnEl) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const concepto = decodeURIComponent(conceptoCodificado || '');
       if (btnEl && estado !== 'Pendiente') {
         btnEl.disabled = true;
@@ -1627,6 +1657,11 @@
     }
 
     async function eliminarMovimiento(fila, btnEl) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-mov-${fila}`);
       if (tarjeta) {
@@ -1660,7 +1695,7 @@
       const items = estadoApp.despensa || [];
       const cont = document.getElementById('listaDespensa');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">No hay productos en la lista.</div>`;
+        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay productos en la lista.' : MENSAJE_SIN_BASE}</div>`;
         return;
       }
 
@@ -1681,6 +1716,11 @@
     }
 
     function toggleCheckDespensa(fila, checked) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const nuevoEstado = checked ? 'Comprado' : 'Pendiente';
       estadoApp.despensa = (estadoApp.despensa || []).map(i =>
         i.fila === fila ? { ...i, estado: nuevoEstado } : i
@@ -1699,6 +1739,11 @@
     }
 
     function limpiarTodaDespensa() {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const items = estadoApp.despensa || [];
       if (!items.length) return;
       const filas = items.map(i => i.fila).filter(f => f > 0);
@@ -1717,6 +1762,11 @@
     }
 
     async function agregarItem() {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const productoRaw = document.getElementById('prodNombre').value.trim();
       const producto = capitalizarPalabras(productoRaw);
       if (!producto) return mostrarToast('Escribe un producto');
@@ -1765,6 +1815,11 @@
     }
 
     async function borrarItem(fila, btnEl) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-desp-${fila}`);
       if (tarjeta) {
@@ -1792,20 +1847,7 @@
       }
     }
 
-    /* ================= PENDIENTES POR PERFIL ================= */
-    function cambiarPerfilPendientes(perfil) {
-      perfilPendienteActivo = normalizarPerfil(perfil);
-      pendienteEditandoFila = null;
-      document.getElementById('pendienteTexto').value = '';
-      document.getElementById('btnGuardarPendiente').textContent = 'Guardar Pendiente';
-      document.getElementById('lblPendientePara').textContent = `Pendiente Para ${perfilPendienteActivo}`;
-      ['Kevin', 'Brenda'].forEach(p => {
-        const btn = document.getElementById('perfil-pend-' + p);
-        if (btn) btn.classList.toggle('perfil-activo', p === perfilPendienteActivo);
-      });
-      renderPendientes();
-    }
-
+    /* ================= PENDIENTES (LISTA ÚNICA) ================= */
     function prepararEdicionPendiente(fila) {
       const item = (estadoApp.pendientes || []).find(p => p.fila === fila);
       if (!item) return;
@@ -1819,13 +1861,12 @@
 
     function renderPendientes() {
       const items = (estadoApp.pendientes || [])
-        .filter(p => normalizarPerfil(p.perfil) === perfilPendienteActivo)
         .map(p => ({ ...p, _completado: p.estado === 'Completado' }))
         .sort((a, b) => (a._completado === b._completado ? 0 : (a._completado ? 1 : -1)));
 
       const cont = document.getElementById('listaPendientes');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">No hay pendientes para ${perfilPendienteActivo}.</div>`;
+        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay pendientes.' : MENSAJE_SIN_BASE}</div>`;
         return;
       }
 
@@ -1849,10 +1890,14 @@
     }
 
     async function agregarPendiente() {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const raw = document.getElementById('pendienteTexto').value.trim();
       const texto = capitalizarPalabras(raw);
       if (!texto) return mostrarToast('Escribe un pendiente');
-      const perfil = perfilPendienteActivo;
       const btn = document.getElementById('btnGuardarPendiente');
       const filaEditar = pendienteEditandoFila;
 
@@ -1882,7 +1927,7 @@
         }
         sincronizarFondo({
           action: 'agregarPendiente',
-          pendiente: { texto, perfil, fechaLimite: '' }
+          pendiente: { texto, fechaLimite: '' }
         }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.pendientes)) {
             estadoApp.pendientes = data.pendientes;
@@ -1896,7 +1941,6 @@
       const filaTemp = tempIdCounter--;
       estadoApp.pendientes.unshift({
         fila: filaTemp,
-        perfil,
         texto,
         fechaLimite: '',
         estado: 'Pendiente'
@@ -1914,11 +1958,11 @@
           btn.innerHTML = 'Guardar Pendiente';
         }, 320);
       }
-      mostrarToast(`Guardado para ${perfil}`);
+      mostrarToast('Pendiente guardado');
 
       sincronizarFondo({
         action: 'agregarPendiente',
-        pendiente: { texto, perfil, fechaLimite: '' }
+        pendiente: { texto, fechaLimite: '' }
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.pendientes)) {
           estadoApp.pendientes = data.pendientes;
@@ -1929,6 +1973,11 @@
     }
 
     function toggleCheckPendiente(fila, checked) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const nuevoEstado = checked ? 'Completado' : 'Pendiente';
       estadoApp.pendientes = (estadoApp.pendientes || []).map(p =>
         p.fila === fila ? { ...p, estado: nuevoEstado } : p
@@ -1946,14 +1995,18 @@
     }
 
     function limpiarTodosPendientes() {
-      const perfil = perfilPendienteActivo;
-      const delPerfil = (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) === perfil);
-      if (!delPerfil.length) return;
-      const filas = delPerfil.map(p => p.fila).filter(f => f > 0).sort((a, b) => b - a);
-      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) !== perfil);
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
+      const items = estadoApp.pendientes || [];
+      if (!items.length) return;
+      const filas = items.map(p => p.fila).filter(f => f > 0).sort((a, b) => b - a);
+      estadoApp.pendientes = [];
       guardarCacheLocal();
       renderPendientes();
-      mostrarToast(`Pendientes de ${perfil} limpiados`);
+      mostrarToast('Pendientes limpiados');
 
       filas.forEach(fila => {
         sincronizarFondo({
@@ -1964,6 +2017,11 @@
     }
 
     async function borrarPendiente(fila, btnEl) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-pend-${fila}`);
       if (tarjeta) {
@@ -1990,20 +2048,7 @@
       }
     }
 
-    /* ================= NOTAS POR PERFIL ================= */
-    function cambiarPerfilNotas(perfil) {
-      perfilNotaActivo = normalizarPerfil(perfil);
-      notaEditandoFila = null;
-      document.getElementById('notaTexto').value = '';
-      document.getElementById('btnGuardarNota').textContent = 'Guardar Nota';
-      document.getElementById('lblNotaPara').textContent = `Nota Para ${perfilNotaActivo}`;
-      ['Kevin', 'Brenda'].forEach(p => {
-        const btn = document.getElementById('perfil-nota-' + p);
-        if (btn) btn.classList.toggle('perfil-activo', p === perfilNotaActivo);
-      });
-      renderNotas();
-    }
-
+    /* ================= NOTAS (LISTA ÚNICA) ================= */
     function prepararEdicionNota(fila) {
       const item = (estadoApp.notas || []).find(n => n.fila === fila);
       if (!item) return;
@@ -2016,12 +2061,10 @@
     }
 
     function renderNotas() {
-      const items = (estadoApp.notas || []).filter(
-        n => normalizarPerfil(n.perfil) === perfilNotaActivo
-      );
+      const items = estadoApp.notas || [];
       const cont = document.getElementById('listaNotas');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">No hay notas para ${perfilNotaActivo}.</div>`;
+        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay notas.' : MENSAJE_SIN_BASE}</div>`;
         return;
       }
 
@@ -2040,10 +2083,14 @@
     }
 
     async function agregarNota() {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const raw = document.getElementById('notaTexto').value.trim();
       const texto = capitalizarPalabras(raw);
       if (!texto) return mostrarToast('Escribe una nota');
-      const perfil = perfilNotaActivo;
       const btn = document.getElementById('btnGuardarNota');
       const filaEditar = notaEditandoFila;
 
@@ -2073,7 +2120,7 @@
         }
         sincronizarFondo({
           action: 'agregarNota',
-          nota: { texto, perfil }
+          nota: { texto }
         }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.notas)) {
             estadoApp.notas = data.notas;
@@ -2087,7 +2134,6 @@
       const filaTemp = tempIdCounter--;
       estadoApp.notas.unshift({
         fila: filaTemp,
-        perfil,
         texto
       });
       guardarCacheLocal();
@@ -2103,11 +2149,11 @@
           btn.innerHTML = 'Guardar Nota';
         }, 320);
       }
-      mostrarToast(`Nota guardada para ${perfil}`);
+      mostrarToast('Nota guardada');
 
       sincronizarFondo({
         action: 'agregarNota',
-        nota: { texto, perfil }
+        nota: { texto }
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.notas)) {
           estadoApp.notas = data.notas;
@@ -2118,14 +2164,18 @@
     }
 
     function limpiarTodasNotas() {
-      const perfil = perfilNotaActivo;
-      const delPerfil = (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) === perfil);
-      if (!delPerfil.length) return;
-      const filas = delPerfil.map(n => n.fila).filter(f => f > 0).sort((a, b) => b - a);
-      estadoApp.notas = (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) !== perfil);
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
+      const items = estadoApp.notas || [];
+      if (!items.length) return;
+      const filas = items.map(n => n.fila).filter(f => f > 0).sort((a, b) => b - a);
+      estadoApp.notas = [];
       guardarCacheLocal();
       renderNotas();
-      mostrarToast(`Notas de ${perfil} limpiadas`);
+      mostrarToast('Notas limpiadas');
 
       filas.forEach(fila => {
         sincronizarFondo({
@@ -2136,6 +2186,11 @@
     }
 
     async function borrarNota(fila, btnEl) {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-nota-${fila}`);
       if (tarjeta) {
@@ -2172,11 +2227,12 @@
 
       cont.innerHTML = reglas.map((r, idx) => {
         const catTexto = capitalizarPalabras(r.tipo || 'General');
+        const fechaMostrar = formatearFechaTexto(r.fechaEvento || r.reglaDia || '');
         return `
           <div class="card compacta row">
             <div style="flex:1; min-width:0;">
               <strong class="prod-texto">${r.concepto}</strong> <span class="badge b-ing">${catTexto}</span>
-              <div class="sub">Fecha Del Evento: <b>${r.reglaDia}</b> · Notificacion Antes Del Evento: ${r.diasAviso}d</div>
+              <div class="sub">Fecha Del Evento: <b>${fechaMostrar}</b></div>
             </div>
             <div class="item-acciones">
               <button id="btn-enviar-regla-${idx}" class="btn sm" onclick='enviarReglaAAvisos(${JSON.stringify(r)}, this)'>Enviar a Avisos</button>
@@ -2191,28 +2247,36 @@
       reglaEditandoFila = null;
       document.getElementById('reglaConcepto').value = '';
       document.getElementById('reglaTipo').value = '';
-      document.getElementById('reglaDia').value = '';
-      document.getElementById('reglaAviso').value = '';
+      document.getElementById('reglaFecha').value = '';
     }
 
     function prepararEdicionRegla(r) {
       reglaEditandoFila = r.fila;
       document.getElementById('reglaConcepto').value = capitalizarPalabras(r.concepto);
       document.getElementById('reglaTipo').value = capitalizarPalabras(r.tipo || '');
-      document.getElementById('reglaDia').value = r.reglaDia;
-      document.getElementById('reglaAviso').value = r.diasAviso;
+      const f = String(r.fechaEvento || r.reglaDia || '').slice(0, 10);
+      document.getElementById('reglaFecha').value = /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : '';
       mostrarToast('Editando: ' + r.concepto);
     }
 
     async function guardarRegla() {
+      if (!INSTANCIA_DB.valido) {
+        actualizarEstadoVinculoUI();
+        return mostrarToast(MENSAJE_SIN_BASE);
+      }
+
       const concepto = capitalizarPalabras(document.getElementById('reglaConcepto').value.trim());
-      if (!concepto) return mostrarToast('Falta el servicio');
+      if (!concepto) return mostrarToast('Falta el nombre del evento');
+      const fechaEvento = document.getElementById('reglaFecha').value.trim();
+      if (!fechaEvento || !/^\d{4}-\d{2}-\d{2}$/.test(fechaEvento)) {
+        return mostrarToast('Selecciona la fecha del evento');
+      }
       const tipo = capitalizarPalabras(document.getElementById('reglaTipo').value.trim()) || 'General';
-      const reglaDia = document.getElementById('reglaDia').value.trim() || '1';
-      const diasAviso = Number(document.getElementById('reglaAviso').value || 0);
       const filaAnterior = reglaEditandoFila;
-      const mes = obtenerMesActualLocal();
-      const fechas = calcularFechasLocales(mes, reglaDia, diasAviso);
+      const mes = fechaEvento.slice(0, 7);
+      const fechaAviso = calcularFechaAvisoAutomatica(fechaEvento);
+
+      iniciarAnimacionEstado('Guardando agenda...');
 
       estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
         r.fila !== filaAnterior && String(r.concepto).toLowerCase() !== concepto.toLowerCase()
@@ -2225,8 +2289,8 @@
         mes,
         concepto,
         tipo,
-        fechaEvento: fechas.fechaEvento,
-        fechaAviso: fechas.fechaAviso,
+        fechaEvento,
+        fechaAviso,
         monto: 0,
         estado: 'Pendiente',
         fechaConfirmacion: '',
@@ -2237,8 +2301,10 @@
       limpiarCamposAgenda();
       renderReglas();
       renderMovimientos();
+
+      await new Promise(r => setTimeout(r, 350));
+      finalizarAnimacionEstado('Agenda Guardada');
       cambiarTab('avisos', true);
-      mostrarToast('Agenda enviada a Avisos');
 
       sincronizarFondo({
         action: 'guardarRegla',
@@ -2247,8 +2313,9 @@
           fila: filaAnterior > 0 ? filaAnterior : null,
           concepto,
           tipo,
-          reglaDia,
-          diasAviso,
+          fechaEvento,
+          reglaDia: fechaEvento,
+          diasAviso: 2,
           activo: 'SI'
         }
       }, 'Guardado en cola offline', data => {
@@ -2263,10 +2330,13 @@
     /* ================= PWA & SERVICE WORKER OFFLINE ================= */
     (function initPwa() {
       if (location.protocol === 'https:') {
+        const startUrl = INSTANCIA_DB.valido
+          ? `https://ingarrezola.github.io/Agenda/?db=${encodeURIComponent(INSTANCIA_DB.clave)}`
+          : 'https://ingarrezola.github.io/Agenda/';
         const manifest = {
           name: 'HogarApp',
           short_name: 'HogarApp',
-          start_url: 'https://ingarrezola.github.io/Agenda/',
+          start_url: startUrl,
           scope: 'https://ingarrezola.github.io/Agenda/',
           display: 'standalone',
           background_color: '#0f172a',
@@ -2293,7 +2363,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'hogarapp-offline-v4';
+          const CACHE_NAME = 'hogarapp-offline-v9';
           const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
@@ -2338,6 +2408,7 @@
     })();
 
     window.addEventListener('online', () => {
+      if (!INSTANCIA_DB.valido) return;
       mostrarToast('Conexión recuperada');
       procesarColaOffline().then(() => cargarEstado(true, false));
     });
@@ -2351,7 +2422,7 @@
         const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
         renderHorariosAutobuses(enBuses);
         renderPendientes();
-        if (navigator.onLine) {
+        if (navigator.onLine && INSTANCIA_DB.valido) {
           procesarColaOffline();
         }
       }
@@ -2364,6 +2435,7 @@
     }, 60000);
 
     (function init() {
+      actualizarEstadoVinculoUI();
       actualizarIndicadorCola();
       cambiarTab(obtenerUltimaSeccion(), false);
       renderHorariosAutobuses(true);
