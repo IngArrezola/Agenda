@@ -92,8 +92,20 @@
       object-fit: cover;
       display: block;
     }
-    header h1 { margin: 0; font-size: 0.98rem; }
+    header h1 { margin: 0; font-size: 0.98rem; display: flex; align-items: center; gap: 6px; }
     .sub { font-size: 0.74rem; color: var(--muted); }
+    .cola-badge {
+      display: none;
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.22);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      font-weight: 700;
+    }
+    .cola-badge.visible { display: inline-block; }
+
     .btn {
       border: none;
       border-radius: 9px;
@@ -111,7 +123,7 @@
     }
     .btn:active { transform: scale(0.98); }
     .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    .btn.warn { background: var(--warn); }
+    .btn.warn { background: var(--warn); color: #0f172a; }
     .btn.danger { background: var(--danger); color: #fff; }
     .btn.completado {
       background: rgba(34, 197, 94, 0.16);
@@ -367,24 +379,14 @@
     .item-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
     .prod-texto { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .nota-texto { font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; flex: 1; min-width: 0; }
+    .item-acciones { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
 
     /* Horarios Autobuses */
     .buses-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      max-height: 68vh;
-      overflow-y: auto;
-      padding-right: 2px;
-      scrollbar-width: thin;
-      scrollbar-color: #475569 transparent;
-    }
-    .buses-grid::-webkit-scrollbar {
-      width: 4px;
-    }
-    .buses-grid::-webkit-scrollbar-thumb {
-      background: #475569;
-      border-radius: 999px;
+      align-items: start;
     }
     .bus-col {
       background: var(--card);
@@ -405,14 +407,31 @@
       letter-spacing: 0.4px;
     }
     .bus-sig {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       color: #4ade80;
+      font-weight: 600;
+    }
+    .bus-cuenta {
+      font-size: 0.68rem;
+      color: var(--info);
       font-weight: 600;
     }
     .bus-lista {
       list-style: none;
       margin: 0;
       padding: 0;
+      max-height: 58vh;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 transparent;
+    }
+    .bus-lista::-webkit-scrollbar {
+      width: 4px;
+    }
+    .bus-lista::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 999px;
     }
     .bus-lista li {
       padding: 7px 10px;
@@ -435,12 +454,24 @@
       color: #4ade80;
       font-weight: 700;
     }
+    .bus-lista li.hora-pronto {
+      border-left: 3px solid var(--info);
+    }
     .bus-tag {
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       padding: 1px 6px;
       border-radius: 999px;
       background: rgba(34, 197, 94, 0.22);
       color: #4ade80;
+      white-space: nowrap;
+    }
+    .bus-tag-pronto {
+      font-size: 0.64rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      white-space: nowrap;
     }
 
     .toast {
@@ -476,7 +507,7 @@
         </svg>
       </div>
       <div>
-        <h1>HogarApp</h1>
+        <h1>HogarApp <span id="badgeColaSync" class="cola-badge" title="Cambios pendientes por sincronizar"></span></h1>
         <div class="sub" id="estadoSync">Cargando...</div>
       </div>
     </div>
@@ -599,7 +630,7 @@
 
       <div class="row" style="margin-bottom:6px;">
         <button class="btn secondary sm" id="filtroPend" onclick="setFiltroDespensa('Pendiente')">Pendientes</button>
-        <button class="btn danger sm" onclick="limpiarTodaDespensa()">Limpiar Todo</button>
+        <button id="btnLimpiarDespensa" class="btn danger sm" onclick="confirmarLimpiar('despensa', this)">Limpiar Todo</button>
       </div>
 
       <div id="listaDespensa" class="lista-scroll"></div>
@@ -631,7 +662,7 @@
       </div>
 
       <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
-        <button class="btn danger sm" onclick="limpiarTodosPendientes()">Limpiar Todo</button>
+        <button id="btnLimpiarPendientes" class="btn danger sm" onclick="confirmarLimpiar('pendientes', this)">Limpiar Todo</button>
       </div>
 
       <div id="listaPendientes" class="lista-scroll"></div>
@@ -662,7 +693,7 @@
       </div>
 
       <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
-        <button class="btn danger sm" onclick="limpiarTodasNotas()">Limpiar Todo</button>
+        <button id="btnLimpiarNotas" class="btn danger sm" onclick="confirmarLimpiar('notas', this)">Limpiar Todo</button>
       </div>
 
       <div id="listaNotas" class="lista-scroll"></div>
@@ -690,13 +721,13 @@
             </select>
           </div>
           <div class="field">
-            <label for="reglaDia">Fecha</label>
-            <input id="reglaDia" type="text" placeholder="" />
+            <label for="reglaDia">Fecha (día 1-31)</label>
+            <input id="reglaDia" type="text" inputmode="numeric" placeholder="Ej. 15" />
           </div>
           <div class="field">
             <label for="reglaAviso">Notificacion</label>
             <div class="stepper">
-              <input id="reglaAviso" type="number" value="" min="0" max="30" placeholder="" />
+              <input id="reglaAviso" type="number" inputmode="numeric" value="" min="0" max="30" placeholder="Días" />
               <div class="stepper-btns">
                 <button type="button" aria-label="Subir notificación" onclick="ajustarDiasAviso(1)">▲</button>
                 <button type="button" aria-label="Bajar notificación" onclick="ajustarDiasAviso(-1)">▼</button>
@@ -714,8 +745,14 @@
     <section id="vista-autobuses" class="hidden">
       <div class="card compacta">
         <div class="row">
-          <strong style="font-size:0.9rem;">Horarios Autobuses</strong>
-          <span class="sub" id="horaActualBuses"></span>
+          <div>
+            <strong style="font-size:0.9rem;">Horarios Autobuses</strong>
+            <div class="sub" id="horaActualBuses"></div>
+          </div>
+          <div class="perfiles-bar">
+            <button id="filtroBusTodos" class="btn secondary sm perfil-activo" onclick="setFiltroBuses('todos')">Todos</button>
+            <button id="filtroBusProximos" class="btn secondary sm" onclick="setFiltroBuses('proximos')">Próximos</button>
+          </div>
         </div>
       </div>
 
@@ -724,6 +761,7 @@
           <div class="bus-col-header">
             <strong>TECOMÁN</strong>
             <span class="bus-sig" id="sigTecoman"></span>
+            <span class="bus-cuenta" id="cuentaTecoman"></span>
           </div>
           <ul class="bus-lista" id="listaTecoman"></ul>
         </div>
@@ -732,6 +770,7 @@
           <div class="bus-col-header">
             <strong>MADRID</strong>
             <span class="bus-sig" id="sigMadrid"></span>
+            <span class="bus-cuenta" id="cuentaMadrid"></span>
           </div>
           <ul class="bus-lista" id="listaMadrid"></ul>
         </div>
@@ -744,6 +783,7 @@
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
     const STORAGE_LAST_TAB_KEY = 'pwa_hogar_ultima_seccion';
+    const STORAGE_OUTBOX_KEY = 'pwa_hogar_outbox_v1';
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
 
     const HORARIOS_AUTOBUSES = {
@@ -765,10 +805,15 @@
 
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
+    let filtroBuses = 'todos';
     let perfilPendienteActivo = 'Kevin';
     let perfilNotaActivo = 'Kevin';
     let reglaEditandoFila = null;
+    let pendienteEditandoFila = null;
+    let notaEditandoFila = null;
     let tempIdCounter = -1;
+    let procesandoCola = false;
+    const confirmacionesLimpiar = {};
 
     function getApiUrl() {
       return API_URL;
@@ -803,12 +848,94 @@
       } catch (_) {}
     }
 
-    function sincronizarFondo(payload, mensajeError = 'Error al sincronizar', onSuccess = null) {
+    /* ================= COLA OFFLINE (OUTBOX) ================= */
+    function leerColaOffline() {
+      try {
+        const raw = localStorage.getItem(STORAGE_OUTBOX_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function guardarColaOffline(cola) {
+      try {
+        localStorage.setItem(STORAGE_OUTBOX_KEY, JSON.stringify(cola));
+      } catch (_) {}
+      actualizarIndicadorCola();
+    }
+
+    function actualizarIndicadorCola() {
+      const badge = document.getElementById('badgeColaSync');
+      if (!badge) return;
+      const n = leerColaOffline().length;
+      if (n > 0) {
+        badge.textContent = `${n} pend.`;
+        badge.classList.add('visible');
+      } else {
+        badge.textContent = '';
+        badge.classList.remove('visible');
+      }
+    }
+
+    function encolarAccionOffline(payload) {
+      const cola = leerColaOffline();
+      cola.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), payload });
+      guardarColaOffline(cola);
+    }
+
+    async function procesarColaOffline() {
+      if (procesandoCola || !navigator.onLine) return;
+      const cola = leerColaOffline();
+      if (!cola.length) return;
+
+      procesandoCola = true;
+      let huboCambios = false;
+
+      while (true) {
+        const actual = leerColaOffline();
+        if (!actual.length) break;
+        const item = actual[0];
+        try {
+          const data = await apiPost(item.payload);
+          actual.shift();
+          guardarColaOffline(actual);
+          huboCambios = true;
+          if (data) {
+            if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
+            if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
+            if (Array.isArray(data.despensa)) estadoApp.despensa = data.despensa;
+            if (Array.isArray(data.pendientes)) estadoApp.pendientes = data.pendientes;
+            if (Array.isArray(data.notas)) estadoApp.notas = data.notas;
+          }
+        } catch (_) {
+          break;
+        }
+      }
+
+      procesandoCola = false;
+      if (huboCambios) {
+        guardarCacheLocal();
+        renderTodo();
+        mostrarToast('Cambios pendientes sincronizados');
+      }
+    }
+
+    function sincronizarFondo(payload, mensajeError = 'Guardado localmente (se enviará al haber red)', onSuccess = null) {
+      if (!navigator.onLine) {
+        encolarAccionOffline(payload);
+        return;
+      }
       apiPost(payload)
         .then(data => {
           if (typeof onSuccess === 'function') onSuccess(data);
+          procesarColaOffline();
         })
-        .catch(() => mostrarToast(mensajeError));
+        .catch(() => {
+          encolarAccionOffline(payload);
+          mostrarToast(mensajeError);
+        });
     }
 
     function capitalizarPalabras(texto) {
@@ -877,7 +1004,7 @@
         if (menuItem) menuItem.classList.toggle('active', t === destino);
       });
       if (destino === 'autobuses') {
-        renderHorariosAutobuses();
+        renderHorariosAutobuses(true);
       }
       if (persistir) {
         guardarUltimaSeccion(destino);
@@ -908,54 +1035,159 @@
     });
 
     /* ================= HORARIOS AUTOBUSES ================= */
-    function horaAMinutos(horaStr) {
-      const limpio = String(horaStr || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
-      const [tiempo, periodo] = limpio.split(' ');
-      if (!tiempo || !periodo) return 0;
-      let [horas, minutos] = tiempo.split(':').map(Number);
-      if (periodo === 'pm' && horas !== 12) horas += 12;
-      if (periodo === 'am' && horas === 12) horas = 0;
-      return horas * 60 + (minutos || 0);
+    function setFiltroBuses(modo) {
+      filtroBuses = modo === 'proximos' ? 'proximos' : 'todos';
+      const btnTodos = document.getElementById('filtroBusTodos');
+      const btnProx = document.getElementById('filtroBusProximos');
+      if (btnTodos) btnTodos.classList.toggle('perfil-activo', filtroBuses === 'todos');
+      if (btnProx) btnProx.classList.toggle('perfil-activo', filtroBuses === 'proximos');
+      renderHorariosAutobuses(true);
     }
 
-    function renderColumnaBus(horas, ulId, sigId) {
+    function horaAMinutos(horaStr) {
+      const texto = String(horaStr || '').toLowerCase().trim();
+      const matchHora = texto.match(/(\d{1,2}):(\d{2})/);
+      if (!matchHora) return 0;
+
+      let horas = parseInt(matchHora[1], 10);
+      const minutos = parseInt(matchHora[2], 10) || 0;
+      const esPm = /\bp\s*\.?\s*m\s*\.?\b/.test(texto);
+      const esAm = /\ba\s*\.?\s*m\s*\.?\b/.test(texto);
+
+      if (esPm && horas !== 12) horas += 12;
+      if (esAm && horas === 12) horas = 0;
+
+      return horas * 60 + minutos;
+    }
+
+    function formatearDiferenciaMinutos(diff) {
+      if (diff <= 0) return 'Saliendo ahora';
+      if (diff < 60) return `En ${diff} min`;
+      const h = Math.floor(diff / 60);
+      const m = diff % 60;
+      return m > 0 ? `En ${h}h ${m}m` : `En ${h}h`;
+    }
+
+    function enfocarProximoBus(ul, hacerScroll) {
+      if (!hacerScroll || !ul) return;
+      const target = ul.querySelector('li.hora-proxima') || ul.querySelector('li');
+      if (!target) return;
+      requestAnimationFrame(() => {
+        const offset = Math.max(0, target.offsetTop - ul.clientHeight * 0.25);
+        ul.scrollTop = offset;
+      });
+    }
+
+    function renderColumnaBus(horas, ulId, sigId, cuentaId, hacerScroll = false) {
       const ul = document.getElementById(ulId);
       const sigEl = document.getElementById(sigId);
+      const cuentaEl = document.getElementById(cuentaId);
       if (!ul) return;
 
       const ahora = new Date();
       const minsAhora = ahora.getHours() * 60 + ahora.getMinutes();
-      let yaMarcoSiguiente = false;
-      let textoSiguiente = `Mañana: ${horas[0]}`;
+      const pendientesHoy = horas
+        .map(h => ({ hora: h, mins: horaAMinutos(h) }))
+        .filter(item => item.mins >= minsAhora);
 
-      ul.innerHTML = horas.map(h => {
-        const mins = horaAMinutos(h);
-        let clase = '';
-        let badge = '';
+      const listaMostrar = filtroBuses === 'proximos'
+        ? pendientesHoy
+        : horas.map(h => ({ hora: h, mins: horaAMinutos(h) }));
 
-        if (mins < minsAhora) {
-          clase = 'hora-pasada';
-        } else if (!yaMarcoSiguiente) {
-          clase = 'hora-proxima';
-          badge = `<span class="bus-tag">Próx.</span>`;
-          yaMarcoSiguiente = true;
-          textoSiguiente = `Próximo: ${h}`;
-        }
+      let textoSiguiente = '';
+      let textoCuenta = '';
 
-        return `<li class="${clase}"><span>${h}</span>${badge}</li>`;
-      }).join('');
+      if (pendientesHoy.length > 0) {
+        const primero = pendientesHoy[0];
+        const diffPrimero = primero.mins - minsAhora;
+        textoSiguiente = `Próximo: ${primero.hora}`;
+        textoCuenta = formatearDiferenciaMinutos(diffPrimero);
+      } else {
+        textoSiguiente = `Mañana: ${horas[0]}`;
+        textoCuenta = `Inicia ${horas[0]}`;
+      }
+
+      if (listaMostrar.length === 0) {
+        ul.innerHTML = `<li class="hora-pasada"><span>No quedan salidas hoy</span></li>`;
+      } else {
+        const proximoMins = pendientesHoy.length > 0 ? pendientesHoy[0].mins : null;
+
+        ul.innerHTML = listaMostrar.map(item => {
+          const esPasada = item.mins < minsAhora;
+          const esProximo = proximoMins !== null && item.mins === proximoMins;
+          const diff = item.mins - minsAhora;
+          const saleEn30 = !esPasada && diff > 0 && diff <= 30;
+
+          let clase = '';
+          let badge = '';
+
+          if (esPasada) {
+            clase = 'hora-pasada';
+          } else if (esProximo) {
+            clase = 'hora-proxima';
+            badge = `<span class="bus-tag">Próx.</span>`;
+          } else if (saleEn30) {
+            clase = 'hora-pronto';
+            badge = `<span class="bus-tag-pronto">${diff}m</span>`;
+          }
+
+          return `<li class="${clase}"><span>${item.hora}</span>${badge}</li>`;
+        }).join('');
+      }
 
       if (sigEl) sigEl.textContent = textoSiguiente;
+      if (cuentaEl) cuentaEl.textContent = textoCuenta;
+      enfocarProximoBus(ul, hacerScroll);
     }
 
-    function renderHorariosAutobuses() {
-      renderColumnaBus(HORARIOS_AUTOBUSES.tecoman, 'listaTecoman', 'sigTecoman');
-      renderColumnaBus(HORARIOS_AUTOBUSES.madrid, 'listaMadrid', 'sigMadrid');
+    function renderHorariosAutobuses(hacerScroll = true) {
+      renderColumnaBus(HORARIOS_AUTOBUSES.tecoman, 'listaTecoman', 'sigTecoman', 'cuentaTecoman', hacerScroll);
+      renderColumnaBus(HORARIOS_AUTOBUSES.madrid, 'listaMadrid', 'sigMadrid', 'cuentaMadrid', hacerScroll);
       const horaEl = document.getElementById('horaActualBuses');
       if (horaEl) {
         const ahora = new Date();
-        horaEl.textContent = `Hora: ${ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
+        horaEl.textContent = `Hora actual: ${ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
       }
+    }
+
+    /* ================= CONFIRMACIÓN SUAVE LIMPIAR TODO ================= */
+    function confirmarLimpiar(tipo, btnEl) {
+      const mapa = {
+        despensa: { fn: limpiarTodaDespensa, count: () => (estadoApp.despensa || []).length },
+        pendientes: {
+          fn: limpiarTodosPendientes,
+          count: () => (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) === perfilPendienteActivo).length
+        },
+        notas: {
+          fn: limpiarTodasNotas,
+          count: () => (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) === perfilNotaActivo).length
+        }
+      };
+      const conf = mapa[tipo];
+      if (!conf || conf.count() === 0) return mostrarToast('La lista ya está vacía');
+
+      if (confirmacionesLimpiar[tipo]) {
+        clearTimeout(confirmacionesLimpiar[tipo]);
+        delete confirmacionesLimpiar[tipo];
+        if (btnEl) {
+          btnEl.textContent = 'Limpiar Todo';
+          btnEl.className = 'btn danger sm';
+        }
+        conf.fn();
+        return;
+      }
+
+      if (btnEl) {
+        btnEl.textContent = '¿Confirmar?';
+        btnEl.className = 'btn warn sm';
+      }
+      confirmacionesLimpiar[tipo] = setTimeout(() => {
+        delete confirmacionesLimpiar[tipo];
+        if (btnEl) {
+          btnEl.textContent = 'Limpiar Todo';
+          btnEl.className = 'btn danger sm';
+        }
+      }, 3000);
     }
 
     function obtenerMesActualLocal() {
@@ -1018,8 +1250,13 @@
         if (estadoApp.hoy) actualizarTextoHoy(estadoApp.hoy);
         renderTodo();
       }
+      if (!navigator.onLine) {
+        document.getElementById('estadoSync').textContent = cached ? 'Sin red · Modo offline' : 'Sin conexión';
+        return;
+      }
       try {
         document.getElementById('estadoSync').textContent = 'Sincronizando...';
+        await procesarColaOffline();
         const data = await apiGet({ action: 'estado', semana: estadoApp.semanaActual || '' });
         estadoApp = {
           ...estadoApp,
@@ -1032,7 +1269,7 @@
         renderTodo();
       } catch (err) {
         document.getElementById('estadoSync').textContent = cached ? 'Modo caché (sin red)' : 'Sin conexión';
-        mostrarToast(err.message);
+        if (forzarRed) mostrarToast(err.message);
       }
     }
 
@@ -1042,7 +1279,8 @@
       renderReglas();
       renderPendientes();
       renderNotas();
-      renderHorariosAutobuses();
+      renderHorariosAutobuses(false);
+      actualizarIndicadorCola();
     }
 
     function renderMovimientos() {
@@ -1125,7 +1363,7 @@
         mes,
         fila: regla.fila > 0 ? regla.fila : null,
         regla
-      }, 'Error al sincronizar', data => {
+      }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
         if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
         guardarCacheLocal();
@@ -1157,7 +1395,7 @@
       mostrarToast(`Marcado como ${estado}`);
 
       if (fila > 0) {
-        sincronizarFondo({ action: 'marcarEstado', fila, estado, concepto }, 'Error al sincronizar', data => {
+        sincronizarFondo({ action: 'marcarEstado', fila, estado, concepto }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.movimientos)) {
             estadoApp.movimientos = data.movimientos;
             guardarCacheLocal();
@@ -1182,7 +1420,7 @@
       mostrarToast('Aviso eliminado');
 
       if (fila > 0) {
-        sincronizarFondo({ action: 'eliminarMovimiento', fila }, 'Error al eliminar aviso', data => {
+        sincronizarFondo({ action: 'eliminarMovimiento', fila }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.movimientos)) {
             estadoApp.movimientos = data.movimientos;
             guardarCacheLocal();
@@ -1296,7 +1534,7 @@
         action: 'agregarItemDespensa',
         semana,
         item: { producto, categoria: 'General', cantidad, frecuente: false }
-      }, 'Error al sincronizar', data => {
+      }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.despensa)) {
           estadoApp.despensa = data.despensa;
           guardarCacheLocal();
@@ -1323,7 +1561,7 @@
           action: 'eliminarItemDespensa',
           fila,
           semana: estadoApp.semanaActual || ''
-        }, 'Error al sincronizar', data => {
+        }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.despensa)) {
             estadoApp.despensa = data.despensa;
             guardarCacheLocal();
@@ -1336,12 +1574,26 @@
     /* ================= PENDIENTES POR PERFIL ================= */
     function cambiarPerfilPendientes(perfil) {
       perfilPendienteActivo = normalizarPerfil(perfil);
+      pendienteEditandoFila = null;
+      document.getElementById('pendienteTexto').value = '';
+      document.getElementById('btnGuardarPendiente').textContent = 'Guardar Pendiente';
       document.getElementById('lblPendientePara').textContent = `Pendiente Para ${perfilPendienteActivo}`;
       ['Kevin', 'Brenda'].forEach(p => {
         const btn = document.getElementById('perfil-pend-' + p);
         if (btn) btn.classList.toggle('perfil-activo', p === perfilPendienteActivo);
       });
       renderPendientes();
+    }
+
+    function prepararEdicionPendiente(fila) {
+      const item = (estadoApp.pendientes || []).find(p => p.fila === fila);
+      if (!item) return;
+      pendienteEditandoFila = fila;
+      const input = document.getElementById('pendienteTexto');
+      input.value = capitalizarPalabras(item.texto);
+      input.focus();
+      document.getElementById('btnGuardarPendiente').textContent = 'Actualizar Pendiente';
+      mostrarToast('Editando pendiente');
     }
 
     function renderPendientes() {
@@ -1363,7 +1615,10 @@
               <input type="checkbox" ${completado ? 'checked' : ''} onchange="toggleCheckPendiente(${p.fila}, this.checked)" />
               <span class="prod-texto"><b>${textoCap}</b></span>
             </label>
-            <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarPendiente(${p.fila}, this)">✕</button>
+            <div class="item-acciones">
+              <button class="btn secondary sm" aria-label="Editar pendiente" onclick="prepararEdicionPendiente(${p.fila})">✎</button>
+              <button class="btn danger sm" aria-label="Eliminar pendiente" onclick="borrarPendiente(${p.fila}, this)">✕</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -1375,9 +1630,46 @@
       if (!texto) return mostrarToast('Escribe un pendiente');
       const perfil = perfilPendienteActivo;
       const btn = document.getElementById('btnGuardarPendiente');
-      const filaTemp = tempIdCounter--;
+      const filaEditar = pendienteEditandoFila;
 
       estadoApp.pendientes = estadoApp.pendientes || [];
+
+      if (filaEditar !== null) {
+        estadoApp.pendientes = estadoApp.pendientes.map(p =>
+          p.fila === filaEditar ? { ...p, texto } : p
+        );
+        pendienteEditandoFila = null;
+        guardarCacheLocal();
+        document.getElementById('pendienteTexto').value = '';
+        renderPendientes();
+
+        if (btn) {
+          btn.className = 'btn completado full';
+          btn.innerHTML = `<span class="check-pop">✓</span> Actualizado`;
+          setTimeout(() => {
+            btn.className = 'btn full';
+            btn.innerHTML = 'Guardar Pendiente';
+          }, 320);
+        }
+        mostrarToast('Pendiente actualizado');
+
+        if (filaEditar > 0) {
+          sincronizarFondo({ action: 'eliminarPendiente', fila: filaEditar });
+        }
+        sincronizarFondo({
+          action: 'agregarPendiente',
+          pendiente: { texto, perfil }
+        }, 'Guardado en cola offline', data => {
+          if (Array.isArray(data.pendientes)) {
+            estadoApp.pendientes = data.pendientes;
+            guardarCacheLocal();
+            renderPendientes();
+          }
+        });
+        return;
+      }
+
+      const filaTemp = tempIdCounter--;
       estadoApp.pendientes.unshift({
         fila: filaTemp,
         perfil,
@@ -1402,7 +1694,7 @@
       sincronizarFondo({
         action: 'agregarPendiente',
         pendiente: { texto, perfil }
-      }, 'Error al guardar pendiente', data => {
+      }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.pendientes)) {
           estadoApp.pendientes = data.pendientes;
           guardarCacheLocal();
@@ -1418,6 +1710,14 @@
       );
       guardarCacheLocal();
       renderPendientes();
+
+      if (fila > 0) {
+        sincronizarFondo({
+          action: 'togglePendiente',
+          fila,
+          completado: checked
+        });
+      }
     }
 
     function limpiarTodosPendientes() {
@@ -1455,7 +1755,7 @@
         sincronizarFondo({
           action: 'eliminarPendiente',
           fila
-        }, 'Error al eliminar pendiente', data => {
+        }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.pendientes)) {
             estadoApp.pendientes = data.pendientes;
             guardarCacheLocal();
@@ -1468,12 +1768,26 @@
     /* ================= NOTAS POR PERFIL ================= */
     function cambiarPerfilNotas(perfil) {
       perfilNotaActivo = normalizarPerfil(perfil);
+      notaEditandoFila = null;
+      document.getElementById('notaTexto').value = '';
+      document.getElementById('btnGuardarNota').textContent = 'Guardar Nota';
       document.getElementById('lblNotaPara').textContent = `Nota Para ${perfilNotaActivo}`;
       ['Kevin', 'Brenda'].forEach(p => {
         const btn = document.getElementById('perfil-nota-' + p);
         if (btn) btn.classList.toggle('perfil-activo', p === perfilNotaActivo);
       });
       renderNotas();
+    }
+
+    function prepararEdicionNota(fila) {
+      const item = (estadoApp.notas || []).find(n => n.fila === fila);
+      if (!item) return;
+      notaEditandoFila = fila;
+      const input = document.getElementById('notaTexto');
+      input.value = capitalizarPalabras(item.texto);
+      input.focus();
+      document.getElementById('btnGuardarNota').textContent = 'Actualizar Nota';
+      mostrarToast('Editando nota');
     }
 
     function renderNotas() {
@@ -1491,7 +1805,10 @@
         return `
           <div id="item-nota-${n.fila}" class="card compacta row no-wrap" style="align-items:flex-start;">
             <div class="nota-texto">${textoCap}</div>
-            <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarNota(${n.fila}, this)">✕</button>
+            <div class="item-acciones">
+              <button class="btn secondary sm" aria-label="Editar nota" onclick="prepararEdicionNota(${n.fila})">✎</button>
+              <button class="btn danger sm" aria-label="Eliminar nota" onclick="borrarNota(${n.fila}, this)">✕</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -1503,9 +1820,46 @@
       if (!texto) return mostrarToast('Escribe una nota');
       const perfil = perfilNotaActivo;
       const btn = document.getElementById('btnGuardarNota');
-      const filaTemp = tempIdCounter--;
+      const filaEditar = notaEditandoFila;
 
       estadoApp.notas = estadoApp.notas || [];
+
+      if (filaEditar !== null) {
+        estadoApp.notas = estadoApp.notas.map(n =>
+          n.fila === filaEditar ? { ...n, texto } : n
+        );
+        notaEditandoFila = null;
+        guardarCacheLocal();
+        document.getElementById('notaTexto').value = '';
+        renderNotas();
+
+        if (btn) {
+          btn.className = 'btn completado full';
+          btn.innerHTML = `<span class="check-pop">✓</span> Actualizada`;
+          setTimeout(() => {
+            btn.className = 'btn full';
+            btn.innerHTML = 'Guardar Nota';
+          }, 320);
+        }
+        mostrarToast('Nota actualizada');
+
+        if (filaEditar > 0) {
+          sincronizarFondo({ action: 'eliminarNota', fila: filaEditar });
+        }
+        sincronizarFondo({
+          action: 'agregarNota',
+          nota: { texto, perfil }
+        }, 'Guardado en cola offline', data => {
+          if (Array.isArray(data.notas)) {
+            estadoApp.notas = data.notas;
+            guardarCacheLocal();
+            renderNotas();
+          }
+        });
+        return;
+      }
+
+      const filaTemp = tempIdCounter--;
       estadoApp.notas.unshift({
         fila: filaTemp,
         perfil,
@@ -1529,7 +1883,7 @@
       sincronizarFondo({
         action: 'agregarNota',
         nota: { texto, perfil }
-      }, 'Error al guardar nota', data => {
+      }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.notas)) {
           estadoApp.notas = data.notas;
           guardarCacheLocal();
@@ -1573,7 +1927,7 @@
         sincronizarFondo({
           action: 'eliminarNota',
           fila
-        }, 'Error al eliminar nota', data => {
+        }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.notas)) {
             estadoApp.notas = data.notas;
             guardarCacheLocal();
@@ -1669,7 +2023,7 @@
           diasAviso,
           activo: 'SI'
         }
-      }, 'Error al sincronizar', data => {
+      }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
         if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
         guardarCacheLocal();
@@ -1678,6 +2032,7 @@
       });
     }
 
+    /* ================= PWA & SERVICE WORKER OFFLINE ================= */
     (function initPwa() {
       if (location.protocol === 'https:') {
         const manifest = {
@@ -1707,11 +2062,81 @@
         link.href = URL.createObjectURL(mBlob);
         document.head.appendChild(link);
       }
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'hogarapp-offline-v3';
+          const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
+
+          self.addEventListener('install', event => {
+            self.skipWaiting();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache =>
+                Promise.allSettled(URLS_BASE.map(u => cache.add(u)))
+              )
+            );
+          });
+
+          self.addEventListener('activate', event => {
+            event.waitUntil(
+              caches.keys().then(keys =>
+                Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+              ).then(() => self.clients.claim())
+            );
+          });
+
+          self.addEventListener('fetch', event => {
+            const req = event.request;
+            if (req.method !== 'GET' || req.url.includes('script.google.com')) return;
+            event.respondWith(
+              fetch(req)
+                .then(res => {
+                  if (res && res.status === 200) {
+                    const copia = res.clone();
+                    caches.open(CACHE_NAME).then(c => c.put(req, copia));
+                  }
+                  return res;
+                })
+                .catch(() => caches.match(req).then(cached => cached || caches.match('./')))
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (_) {}
+      }
     })();
 
+    window.addEventListener('online', () => {
+      mostrarToast('Conexión recuperada');
+      procesarColaOffline().then(() => cargarEstado(true));
+    });
+
+    window.addEventListener('offline', () => {
+      document.getElementById('estadoSync').textContent = 'Sin red · Modo offline';
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
+        renderHorariosAutobuses(enBuses);
+        if (navigator.onLine) {
+          procesarColaOffline();
+        }
+      }
+    });
+
+    setInterval(() => {
+      const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
+      renderHorariosAutobuses(enBuses);
+    }, 60000);
+
     (function init() {
+      actualizarIndicadorCola();
       cambiarTab(obtenerUltimaSeccion(), false);
-      renderHorariosAutobuses();
+      renderHorariosAutobuses(true);
       cargarEstado(false);
     })();
   </script>
