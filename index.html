@@ -537,7 +537,7 @@
   </nav>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzBD9ayhctUQ2JL7zY2RATrORR_24E7CB9IpRVLYXm8SrF6aHKmZB1LrzkduEgJ-WcYlw/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbx4y10nC-aqvHbtbfcYar2mOhPmm4xvgSfAmsAhzEHrIFSjZro_p54Vi59YA1Vv_ds1Sg/exec';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
     const SECCIONES = ['avisos', 'despensa', 'reglas', 'pendientes', 'notas'];
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
@@ -563,8 +563,12 @@
       } catch (_) {}
     }
 
-    function sincronizarFondo(payload, mensajeError = 'Error al sincronizar') {
-      apiPost(payload).catch(() => mostrarToast(mensajeError));
+    function sincronizarFondo(payload, mensajeError = 'Error al sincronizar', onSuccess = null) {
+      apiPost(payload)
+        .then(data => {
+          if (typeof onSuccess === 'function') onSuccess(data);
+        })
+        .catch(() => mostrarToast(mensajeError));
     }
 
     function capitalizarPalabras(texto) {
@@ -766,6 +770,12 @@
         mes,
         fila: regla.fila > 0 ? regla.fila : null,
         regla
+      }, 'Error al sincronizar', data => {
+        if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
+        if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
+        guardarCacheLocal();
+        renderMovimientos();
+        renderReglas();
       });
     }
 
@@ -891,6 +901,12 @@
         action: 'agregarItemDespensa',
         semana,
         item: { producto, categoria: 'General', cantidad, frecuente: false }
+      }, 'Error al sincronizar', data => {
+        if (Array.isArray(data.despensa)) {
+          estadoApp.despensa = data.despensa;
+          guardarCacheLocal();
+          renderDespensa();
+        }
       });
     }
 
@@ -912,6 +928,12 @@
           action: 'eliminarItemDespensa',
           fila,
           semana: estadoApp.semanaActual || ''
+        }, 'Error al sincronizar', data => {
+          if (Array.isArray(data.despensa)) {
+            estadoApp.despensa = data.despensa;
+            guardarCacheLocal();
+            renderDespensa();
+          }
         });
       }
     }
@@ -985,6 +1007,12 @@
       sincronizarFondo({
         action: 'agregarPendiente',
         pendiente: { texto, perfil }
+      }, 'Error al guardar pendiente', data => {
+        if (Array.isArray(data.pendientes)) {
+          estadoApp.pendientes = data.pendientes;
+          guardarCacheLocal();
+          renderPendientes();
+        }
       });
     }
 
@@ -1001,7 +1029,7 @@
       const perfil = perfilPendienteActivo;
       const delPerfil = (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) === perfil);
       if (!delPerfil.length) return;
-      const filas = delPerfil.map(p => p.fila).filter(f => f > 0);
+      const filas = delPerfil.map(p => p.fila).filter(f => f > 0).sort((a, b) => b - a);
       estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => normalizarPerfil(p.perfil) !== perfil);
       guardarCacheLocal();
       renderPendientes();
@@ -1032,6 +1060,12 @@
         sincronizarFondo({
           action: 'eliminarPendiente',
           fila
+        }, 'Error al eliminar pendiente', data => {
+          if (Array.isArray(data.pendientes)) {
+            estadoApp.pendientes = data.pendientes;
+            guardarCacheLocal();
+            renderPendientes();
+          }
         });
       }
     }
@@ -1100,6 +1134,12 @@
       sincronizarFondo({
         action: 'agregarNota',
         nota: { texto, perfil }
+      }, 'Error al guardar nota', data => {
+        if (Array.isArray(data.notas)) {
+          estadoApp.notas = data.notas;
+          guardarCacheLocal();
+          renderNotas();
+        }
       });
     }
 
@@ -1107,7 +1147,7 @@
       const perfil = perfilNotaActivo;
       const delPerfil = (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) === perfil);
       if (!delPerfil.length) return;
-      const filas = delPerfil.map(n => n.fila).filter(f => f > 0);
+      const filas = delPerfil.map(n => n.fila).filter(f => f > 0).sort((a, b) => b - a);
       estadoApp.notas = (estadoApp.notas || []).filter(n => normalizarPerfil(n.perfil) !== perfil);
       guardarCacheLocal();
       renderNotas();
@@ -1138,6 +1178,12 @@
         sincronizarFondo({
           action: 'eliminarNota',
           fila
+        }, 'Error al eliminar nota', data => {
+          if (Array.isArray(data.notas)) {
+            estadoApp.notas = data.notas;
+            guardarCacheLocal();
+            renderNotas();
+          }
         });
       }
     }
@@ -1228,6 +1274,12 @@
           diasAviso,
           activo: 'SI'
         }
+      }, 'Error al sincronizar', data => {
+        if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
+        if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
+        guardarCacheLocal();
+        renderMovimientos();
+        renderReglas();
       });
     }
 
