@@ -537,7 +537,8 @@
   </nav>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzmkXfbref-RtNi6fJ1OMwRBJbiXtopNkmIyxKw9VyyKt6HCbB-emnqzyQVCR5oBiJESw/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzFJT6D0hzkkJ2ZQ7KAT-oLTv1zXibKY0wWnsBR-fBPmcs3n-2tW6c0iY0qzjCP6RxqcA/exec';
+    const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
     const STORAGE_CACHE_KEY = 'pwa_hogar_cache';
     const SECCIONES = ['avisos', 'despensa', 'reglas', 'pendientes', 'notas'];
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
@@ -682,7 +683,7 @@
       }
       try {
         document.getElementById('estadoSync').textContent = 'Sincronizando...';
-        const data = await apiGet({ action: 'estado' });
+        const data = await apiGet({ action: 'estado', semana: estadoApp.semanaActual || '' });
         estadoApp = {
           ...estadoApp,
           ...data,
@@ -842,6 +843,15 @@
       );
       guardarCacheLocal();
       renderDespensa();
+
+      if (fila > 0) {
+        sincronizarFondo({
+          action: 'toggleItemDespensa',
+          fila,
+          comprado: checked,
+          semana: estadoApp.semanaActual || ''
+        });
+      }
     }
 
     function limpiarTodaDespensa() {
@@ -1285,36 +1295,32 @@
 
     (function initPwa() {
       if (location.protocol === 'https:') {
-        const iconUrl = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
         const manifest = {
           name: 'HogarApp',
           short_name: 'HogarApp',
           start_url: 'https://ingarrezola.github.io/Agenda/',
+          scope: 'https://ingarrezola.github.io/Agenda/',
           display: 'standalone',
           background_color: '#0f172a',
           theme_color: '#0f172a',
-          icons: [{ src: iconUrl, sizes: '192x192 512x512', type: 'image/jpeg' }]
+          icons: [
+            {
+              src: ICONO_GITHUB_URL,
+              sizes: '192x192',
+              type: 'image/jpeg'
+            },
+            {
+              src: ICONO_GITHUB_URL,
+              sizes: '512x512',
+              type: 'image/jpeg'
+            }
+          ]
         };
         const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
         const link = document.createElement('link');
         link.rel = 'manifest';
         link.href = URL.createObjectURL(mBlob);
         document.head.appendChild(link);
-
-        if ('serviceWorker' in navigator) {
-          const swCode = `
-            self.addEventListener('install', e => self.skipWaiting());
-            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', event => {
-              if (event.request.method !== 'GET') return;
-              event.respondWith(
-                fetch(event.request).catch(() => caches.match(event.request))
-              );
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-        }
       }
     })();
 
