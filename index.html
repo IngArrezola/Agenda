@@ -174,6 +174,47 @@
     }
     .btn.sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 7px; }
 
+    /* Pantalla de inicio de sesión */
+    .login-wrap {
+      min-height: calc(100vh - 84px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0;
+    }
+    .login-card {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 16px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+    .login-title {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      text-align: center;
+    }
+    .login-sub {
+      margin: 0 0 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+    .login-error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
     /* Menú de hamburguesa */
     .menu-wrapper {
       position: relative;
@@ -314,18 +355,6 @@
       max-width: 540px;
       width: 100%;
       margin: 0 auto;
-    }
-    .error-db-banner {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      color: #fca5a5;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      text-align: center;
-      overflow-wrap: anywhere;
     }
     .lista-scroll {
       max-height: 68vh;
@@ -729,6 +758,14 @@
           </svg>
           <span>Actualizar</span>
         </button>
+        <button class="hamburger-item" type="button" role="menuitem" onclick="cerrarSesionApp()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Cerrar sesión</span>
+        </button>
       </div>
     </div>
   </header>
@@ -744,221 +781,222 @@
   <div class="toast" id="toast"></div>
 
   <main>
-    <div id="errorDbBanner" class="error-db-banner hidden">Error: Falta vincular la base de datos</div>
-
-    <!-- VISTA 1: AVISOS -->
-    <section id="vista-avisos">
-      <div id="listaMovimientos" class="lista-scroll"></div>
-    </section>
-
-    <!-- VISTA 2: DESPENSA SEMANAL -->
-    <section id="vista-despensa" class="hidden">
-      <div class="card compacta">
-        <div class="row" style="margin-bottom:8px;">
-          <strong style="font-size:0.9rem;">Lista Semanal</strong>
-        </div>
-
-        <div class="form-grid">
-          <div class="field">
-            <label for="prodNombre">Producto</label>
-            <input
-              id="prodNombre"
-              type="text"
-              placeholder="Ej. Leche, Tortillas"
-              oninput="this.value = capitalizarPalabras(this.value)"
-            />
-          </div>
-          <div class="field">
-            <label for="prodCantidad">Cantidad</label>
-            <input id="prodCantidad" type="text" value="" placeholder="Cantidad" />
-          </div>
-          <button id="btnAgregarDespensa" class="btn full" onclick="agregarItem()">Agregar</button>
-        </div>
-      </div>
-
-      <div class="row" style="margin-bottom:6px;">
-        <button class="btn secondary sm" id="filtroPend" onclick="setFiltroDespensa('Pendiente')">Pendientes</button>
-        <button id="btnLimpiarDespensa" class="btn danger sm" onclick="confirmarLimpiar('despensa', this)">Limpiar Todo</button>
-      </div>
-
-      <div id="listaDespensa" class="lista-scroll"></div>
-    </section>
-
-    <!-- VISTA 3: PENDIENTES (LISTA ÚNICA) -->
-    <section id="vista-pendientes" class="hidden">
-      <div class="card compacta">
-        <div class="row" style="margin-bottom:8px;">
-          <strong style="font-size:0.9rem;">Pendientes</strong>
-        </div>
+    <!-- PANTALLA DE INICIO DE SESIÓN CON CUENTA DE GOOGLE -->
+    <section id="vista-login" class="login-wrap hidden">
+      <div class="login-card">
+        <h2 class="login-title">Inicia sesión con cuenta de Google</h2>
+        <p class="login-sub">Ingresa tu correo de Google para vincular tu base de datos.</p>
 
         <div class="form-grid">
           <div class="field full">
-            <label for="pendienteTexto">Pendiente</label>
+            <label for="loginCorreoInput">Correo de Google</label>
             <input
-              id="pendienteTexto"
-              type="text"
-              placeholder="Escribe un pendiente..."
-              oninput="this.value = capitalizarPalabras(this.value)"
+              id="loginCorreoInput"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              placeholder="ejemplo@gmail.com"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); iniciarSesionConCorreo(); }"
             />
           </div>
-          <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
-        </div>
-      </div>
-
-      <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
-        <button id="btnLimpiarPendientes" class="btn danger sm" onclick="confirmarLimpiar('pendientes', this)">Limpiar Todo</button>
-      </div>
-
-      <div id="listaPendientes" class="lista-scroll"></div>
-    </section>
-
-    <!-- VISTA 4: NOTAS (LISTA ÚNICA) -->
-    <section id="vista-notas" class="hidden">
-      <div class="card compacta">
-        <div class="row" style="margin-bottom:8px;">
-          <strong style="font-size:0.9rem;">Notas</strong>
+          <button id="btnIniciarSesionGoogle" class="btn full" type="button" onclick="iniciarSesionConCorreo()">
+            Iniciar sesión con cuenta de Google
+          </button>
         </div>
 
-        <div class="form-grid">
-          <div class="field full">
-            <label for="notaTexto">Nota</label>
-            <textarea
-              id="notaTexto"
-              placeholder="Escribe una nota..."
-              oninput="this.value = capitalizarPalabras(this.value)"
-            ></textarea>
-          </div>
-          <button id="btnGuardarNota" class="btn full" onclick="agregarNota()">Guardar Nota</button>
-        </div>
-      </div>
-
-      <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
-        <button id="btnLimpiarNotas" class="btn danger sm" onclick="confirmarLimpiar('notas', this)">Limpiar Todo</button>
-      </div>
-
-      <div id="listaNotas" class="lista-scroll"></div>
-    </section>
-
-    <!-- VISTA 5: AGENDA -->
-    <section id="vista-reglas" class="hidden">
-      <div class="card compacta">
-        <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Agenda</strong>
-        <div class="form-grid">
-          <div class="field">
-            <label for="reglaConcepto">Nombre Del Evento</label>
-            <input
-              id="reglaConcepto"
-              type="text"
-              placeholder="Ej. Cita Médica, Pagar Luz"
-              oninput="this.value = capitalizarPalabras(this.value)"
-            />
-          </div>
-          <div class="field">
-            <label for="reglaTipo">Categoría</label>
-            <input
-              id="reglaTipo"
-              type="text"
-              placeholder="Escribe lo que quieras"
-              oninput="this.value = capitalizarPalabras(this.value)"
-            />
-          </div>
-          <div class="field full">
-            <label for="reglaFecha">Fecha Del Evento</label>
-            <input id="reglaFecha" type="date" />
-          </div>
-          <button id="btnGuardarRegla" class="btn full" onclick="guardarRegla()">Guardar Agenda</button>
-        </div>
-      </div>
-
-      <div id="listaReglas" class="lista-scroll"></div>
-    </section>
-
-    <!-- VISTA 6: HORARIOS AUTOBUSES -->
-    <section id="vista-autobuses" class="hidden">
-      <div class="card compacta">
-        <div class="row">
-          <div>
-            <strong style="font-size:0.9rem;">Horarios Autobuses</strong>
-            <div class="sub" id="horaActualBuses"></div>
-          </div>
-          <div class="perfiles-bar">
-            <button id="filtroBusTodos" class="btn secondary sm perfil-activo" onclick="setFiltroBuses('todos')">Todos</button>
-            <button id="filtroBusProximos" class="btn secondary sm" onclick="setFiltroBuses('proximos')">Próximos</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="buses-grid">
-        <div class="bus-col">
-          <div class="bus-col-header">
-            <strong>TECOMÁN</strong>
-            <span class="bus-sig" id="sigTecoman"></span>
-            <span class="bus-cuenta" id="cuentaTecoman"></span>
-          </div>
-          <ul class="bus-lista" id="listaTecoman"></ul>
-        </div>
-
-        <div class="bus-col">
-          <div class="bus-col-header">
-            <strong>MADRID</strong>
-            <span class="bus-sig" id="sigMadrid"></span>
-            <span class="bus-cuenta" id="cuentaMadrid"></span>
-          </div>
-          <ul class="bus-lista" id="listaMadrid"></ul>
-        </div>
+        <div id="loginErrorMsg" class="login-error hidden"></div>
       </div>
     </section>
+
+    <!-- CONTENIDO PRINCIPAL DE LA APP -->
+    <div id="appContenido" class="hidden">
+      <!-- VISTA 1: AVISOS -->
+      <section id="vista-avisos">
+        <div id="listaMovimientos" class="lista-scroll"></div>
+      </section>
+
+      <!-- VISTA 2: DESPENSA SEMANAL -->
+      <section id="vista-despensa" class="hidden">
+        <div class="card compacta">
+          <div class="row" style="margin-bottom:8px;">
+            <strong style="font-size:0.9rem;">Lista Semanal</strong>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="prodNombre">Producto</label>
+              <input
+                id="prodNombre"
+                type="text"
+                placeholder="Ej. Leche, Tortillas"
+                oninput="this.value = capitalizarPalabras(this.value)"
+              />
+            </div>
+            <div class="field">
+              <label for="prodCantidad">Cantidad</label>
+              <input id="prodCantidad" type="text" value="" placeholder="Cantidad" />
+            </div>
+            <button id="btnAgregarDespensa" class="btn full" onclick="agregarItem()">Agregar</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:6px;">
+          <button class="btn secondary sm" id="filtroPend" onclick="setFiltroDespensa('Pendiente')">Pendientes</button>
+          <button id="btnLimpiarDespensa" class="btn danger sm" onclick="confirmarLimpiar('despensa', this)">Limpiar Todo</button>
+        </div>
+
+        <div id="listaDespensa" class="lista-scroll"></div>
+      </section>
+
+      <!-- VISTA 3: PENDIENTES (LISTA ÚNICA) -->
+      <section id="vista-pendientes" class="hidden">
+        <div class="card compacta">
+          <div class="row" style="margin-bottom:8px;">
+            <strong style="font-size:0.9rem;">Pendientes</strong>
+          </div>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="pendienteTexto">Pendiente</label>
+              <input
+                id="pendienteTexto"
+                type="text"
+                placeholder="Escribe un pendiente..."
+                oninput="this.value = capitalizarPalabras(this.value)"
+              />
+            </div>
+            <button id="btnGuardarPendiente" class="btn full" onclick="agregarPendiente()">Guardar Pendiente</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
+          <button id="btnLimpiarPendientes" class="btn danger sm" onclick="confirmarLimpiar('pendientes', this)">Limpiar Todo</button>
+        </div>
+
+        <div id="listaPendientes" class="lista-scroll"></div>
+      </section>
+
+      <!-- VISTA 4: NOTAS (LISTA ÚNICA) -->
+      <section id="vista-notas" class="hidden">
+        <div class="card compacta">
+          <div class="row" style="margin-bottom:8px;">
+            <strong style="font-size:0.9rem;">Notas</strong>
+          </div>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="notaTexto">Nota</label>
+              <textarea
+                id="notaTexto"
+                placeholder="Escribe una nota..."
+                oninput="this.value = capitalizarPalabras(this.value)"
+              ></textarea>
+            </div>
+            <button id="btnGuardarNota" class="btn full" onclick="agregarNota()">Guardar Nota</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:6px; justify-content:flex-end;">
+          <button id="btnLimpiarNotas" class="btn danger sm" onclick="confirmarLimpiar('notas', this)">Limpiar Todo</button>
+        </div>
+
+        <div id="listaNotas" class="lista-scroll"></div>
+      </section>
+
+      <!-- VISTA 5: AGENDA -->
+      <section id="vista-reglas" class="hidden">
+        <div class="card compacta">
+          <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Agenda</strong>
+          <div class="form-grid">
+            <div class="field">
+              <label for="reglaConcepto">Nombre Del Evento</label>
+              <input
+                id="reglaConcepto"
+                type="text"
+                placeholder="Ej. Cita Médica, Pagar Luz"
+                oninput="this.value = capitalizarPalabras(this.value)"
+              />
+            </div>
+            <div class="field">
+              <label for="reglaTipo">Categoría</label>
+              <input
+                id="reglaTipo"
+                type="text"
+                placeholder="Escribe lo que quieras"
+                oninput="this.value = capitalizarPalabras(this.value)"
+              />
+            </div>
+            <div class="field full">
+              <label for="reglaFecha">Fecha Del Evento</label>
+              <input id="reglaFecha" type="date" />
+            </div>
+            <button id="btnGuardarRegla" class="btn full" onclick="guardarRegla()">Guardar Agenda</button>
+          </div>
+        </div>
+
+        <div id="listaReglas" class="lista-scroll"></div>
+      </section>
+
+      <!-- VISTA 6: HORARIOS AUTOBUSES -->
+      <section id="vista-autobuses" class="hidden">
+        <div class="card compacta">
+          <div class="row">
+            <div>
+              <strong style="font-size:0.9rem;">Horarios Autobuses</strong>
+              <div class="sub" id="horaActualBuses"></div>
+            </div>
+            <div class="perfiles-bar">
+              <button id="filtroBusTodos" class="btn secondary sm perfil-activo" onclick="setFiltroBuses('todos')">Todos</button>
+              <button id="filtroBusProximos" class="btn secondary sm" onclick="setFiltroBuses('proximos')">Próximos</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="buses-grid">
+          <div class="bus-col">
+            <div class="bus-col-header">
+              <strong>TECOMÁN</strong>
+              <span class="bus-sig" id="sigTecoman"></span>
+              <span class="bus-cuenta" id="cuentaTecoman"></span>
+            </div>
+            <ul class="bus-lista" id="listaTecoman"></ul>
+          </div>
+
+          <div class="bus-col">
+            <div class="bus-col-header">
+              <strong>MADRID</strong>
+              <span class="bus-sig" id="sigMadrid"></span>
+              <span class="bus-cuenta" id="cuentaMadrid"></span>
+            </div>
+            <ul class="bus-lista" id="listaMadrid"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
     /* =========================================================================
-       BASE DE DATOS AISLADA POR ENLACE (?db=...)
-       - Cada enlace con ?db=<clave> es el perfil de esa base de datos.
-       - Si falta ?db= o no existe, muestra "Error: Falta vincular la base de datos"
-         y no consulta ni mezcla datos.
+       ASIGNACIÓN DE BASE DE DATOS POR CORREO DE GOOGLE
+       - Agrega cada usuario con su correo en minúsculas, su scopeId aislado y
+         la URL (/exec) de su propia Web App de Google Apps Script.
        ========================================================================= */
-    const BASES_POR_ENLACE = {
-      kevin: {
-        apiUrl: 'https://script.google.com/macros/s/AKfycbyFnyextYe7ZUZRokxTg12EnENSCyb9HP51y37Pg1Z7GKvjmoaui3CbK4hbl9HZsiclXw/exec',
-        scopeId: 'db_kevin'
+    const BASES_POR_CORREO = {
+      'kevinarrezola80@gmail.com': {
+        usuario: 'Kevin',
+        scopeId: 'db_kevin',
+        apiUrl: 'https://script.google.com/macros/s/AKfycbxqDp8tzHDKy5SH64Vf2eP_6BMRVotBVJNuIS9GGJBhBdD1KwVbyfn_Ucxf9ExsZiOgfQ/exec'
       }
-      // Para agregar otro usuario/base:
-      // juan: {
-      //   apiUrl: 'https://script.google.com/macros/s/URL_WEBAPP_DE_JUAN/exec',
-      //   scopeId: 'db_juan'
+      // Ejemplo para otro usuario:
+      // 'juanito@gmail.com': {
+      //   usuario: 'Juanito',
+      //   scopeId: 'db_juanito',
+      //   apiUrl: 'https://script.google.com/macros/s/URL_WEBAPP_DE_JUANITO/exec'
       // }
     };
 
-    const MENSAJE_SIN_BASE = 'Error: Falta vincular la base de datos';
-
-    function resolverInstanciaDb() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const clave = String(params.get('db') || '').trim().toLowerCase();
-        if (clave && BASES_POR_ENLACE[clave] && BASES_POR_ENLACE[clave].apiUrl) {
-          return {
-            valido: true,
-            clave: clave,
-            apiUrl: String(BASES_POR_ENLACE[clave].apiUrl).trim(),
-            scopeId: String(BASES_POR_ENLACE[clave].scopeId || `db_${clave}`).trim()
-          };
-        }
-      } catch (_) {}
-
-      return {
-        valido: false,
-        clave: '',
-        apiUrl: '',
-        scopeId: 'db_no_vinculada'
-      };
-    }
-
-    const INSTANCIA_DB = resolverInstanciaDb();
-    const API_URL = INSTANCIA_DB.valido ? INSTANCIA_DB.apiUrl : '';
+    const STORAGE_SESION_CORREO = 'hogarapp_sesion_correo_v1';
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/Agenda/img/HogarApp.jpeg';
-    const STORAGE_CACHE_KEY = `pwa_hogar_cache_${INSTANCIA_DB.scopeId}`;
-    const STORAGE_LAST_TAB_KEY = `pwa_hogar_ultima_seccion_${INSTANCIA_DB.scopeId}`;
-    const STORAGE_OUTBOX_KEY = `pwa_hogar_outbox_v1_${INSTANCIA_DB.scopeId}`;
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
 
     const HORARIOS_AUTOBUSES = {
@@ -978,6 +1016,7 @@
       ]
     };
 
+    let sesionActiva = null;
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let filtroBuses = 'todos';
@@ -990,34 +1029,131 @@
     let overlayDoneTimer = null;
     const confirmacionesLimpiar = {};
 
-    function getApiUrl() {
-      return INSTANCIA_DB.valido ? API_URL : '';
+    function normalizarCorreo(correo) {
+      return String(correo || '').trim().toLowerCase();
     }
 
-    function actualizarEstadoVinculoUI() {
-      const banner = document.getElementById('errorDbBanner');
-      if (!banner) return;
-      if (!INSTANCIA_DB.valido) {
-        banner.textContent = MENSAJE_SIN_BASE;
-        banner.classList.remove('hidden');
+    function buscarConfigPorCorreo(correo) {
+      const lim = normalizarCorreo(correo);
+      if (!lim) return null;
+      for (const [claveCorreo, cfg] of Object.entries(BASES_POR_CORREO)) {
+        if (normalizarCorreo(claveCorreo) === lim && cfg && cfg.apiUrl) {
+          return {
+            correo: lim,
+            usuario: String(cfg.usuario || lim).trim(),
+            scopeId: String(cfg.scopeId || `db_${lim.replace(/[^a-z0-9]/g, '_')}`).trim(),
+            apiUrl: String(cfg.apiUrl).trim()
+          };
+        }
+      }
+      return null;
+    }
+
+    function getCacheKey() {
+      return `pwa_hogar_cache_${sesionActiva ? sesionActiva.scopeId : 'sin_sesion'}`;
+    }
+
+    function getLastTabKey() {
+      return `pwa_hogar_ultima_seccion_${sesionActiva ? sesionActiva.scopeId : 'sin_sesion'}`;
+    }
+
+    function getOutboxKey() {
+      return `pwa_hogar_outbox_v1_${sesionActiva ? sesionActiva.scopeId : 'sin_sesion'}`;
+    }
+
+    function mostrarErrorLogin(msg) {
+      const el = document.getElementById('loginErrorMsg');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
       } else {
-        banner.classList.add('hidden');
+        el.textContent = msg;
+        el.classList.remove('hidden');
       }
     }
 
+    function aplicarEstadoSesionUI() {
+      const loginVista = document.getElementById('vista-login');
+      const appContenido = document.getElementById('appContenido');
+      const btnMenu = document.getElementById('btnHamburguesa');
+
+      if (!sesionActiva) {
+        cerrarMenuHamburguesa();
+        if (btnMenu) btnMenu.classList.add('hidden');
+        if (appContenido) appContenido.classList.add('hidden');
+        if (loginVista) loginVista.classList.remove('hidden');
+      } else {
+        if (btnMenu) btnMenu.classList.remove('hidden');
+        if (loginVista) loginVista.classList.add('hidden');
+        if (appContenido) appContenido.classList.remove('hidden');
+      }
+    }
+
+    async function iniciarSesionConCorreo() {
+      const input = document.getElementById('loginCorreoInput');
+      const correo = normalizarCorreo(input ? input.value : '');
+      mostrarErrorLogin('');
+
+      if (!correo) {
+        mostrarErrorLogin('Escribe tu correo de Google para continuar.');
+        return;
+      }
+
+      const cfg = buscarConfigPorCorreo(correo);
+      if (!cfg) {
+        mostrarErrorLogin('Este correo no tiene una base de datos asignada.');
+        return;
+      }
+
+      iniciarAnimacionEstado('Iniciando sesión...');
+      await new Promise(r => setTimeout(r, 450));
+
+      sesionActiva = cfg;
+      try {
+        localStorage.setItem(STORAGE_SESION_CORREO, cfg.correo);
+      } catch (_) {}
+
+      estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
+      reglaEditandoFila = null;
+      pendienteEditandoFila = null;
+      notaEditandoFila = null;
+
+      aplicarEstadoSesionUI();
+      cambiarTab(obtenerUltimaSeccion(), false);
+      renderHorariosAutobuses(true);
+      finalizarAnimacionEstado('Sesión iniciada correctamente');
+      cargarEstado(false, false);
+    }
+
+    function cerrarSesionApp() {
+      cerrarMenuHamburguesa();
+      sesionActiva = null;
+      estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
+      try {
+        localStorage.removeItem(STORAGE_SESION_CORREO);
+      } catch (_) {}
+      const input = document.getElementById('loginCorreoInput');
+      if (input) input.value = '';
+      mostrarErrorLogin('');
+      actualizarIndicadorCola();
+      aplicarEstadoSesionUI();
+      mostrarToast('Sesión cerrada');
+    }
+
     function guardarUltimaSeccion(tab) {
-      if (!INSTANCIA_DB.valido) return;
+      if (!sesionActiva) return;
       try {
         if (SECCIONES.includes(tab)) {
-          localStorage.setItem(STORAGE_LAST_TAB_KEY, tab);
+          localStorage.setItem(getLastTabKey(), tab);
         }
       } catch (_) {}
     }
 
     function obtenerUltimaSeccion() {
-      if (!INSTANCIA_DB.valido) return 'avisos';
+      if (!sesionActiva) return 'avisos';
       try {
-        const saved = localStorage.getItem(STORAGE_LAST_TAB_KEY);
+        const saved = localStorage.getItem(getLastTabKey());
         return SECCIONES.includes(saved) ? saved : 'avisos';
       } catch (_) {
         return 'avisos';
@@ -1025,11 +1161,11 @@
     }
 
     function guardarCacheLocal() {
-      if (!INSTANCIA_DB.valido) return;
+      if (!sesionActiva) return;
       try {
         if (!Array.isArray(estadoApp.pendientes)) estadoApp.pendientes = [];
         if (!Array.isArray(estadoApp.notas)) estadoApp.notas = [];
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(estadoApp));
+        localStorage.setItem(getCacheKey(), JSON.stringify(estadoApp));
       } catch (_) {}
     }
 
@@ -1077,9 +1213,9 @@
 
     /* ================= COLA OFFLINE (OUTBOX) ================= */
     function leerColaOffline() {
-      if (!INSTANCIA_DB.valido) return [];
+      if (!sesionActiva) return [];
       try {
-        const raw = localStorage.getItem(STORAGE_OUTBOX_KEY);
+        const raw = localStorage.getItem(getOutboxKey());
         const arr = raw ? JSON.parse(raw) : [];
         return Array.isArray(arr) ? arr : [];
       } catch (_) {
@@ -1088,9 +1224,9 @@
     }
 
     function guardarColaOffline(cola) {
-      if (!INSTANCIA_DB.valido) return;
+      if (!sesionActiva) return;
       try {
-        localStorage.setItem(STORAGE_OUTBOX_KEY, JSON.stringify(cola));
+        localStorage.setItem(getOutboxKey(), JSON.stringify(cola));
       } catch (_) {}
       actualizarIndicadorCola();
     }
@@ -1109,14 +1245,14 @@
     }
 
     function encolarAccionOffline(payload) {
-      if (!INSTANCIA_DB.valido) return;
+      if (!sesionActiva) return;
       const cola = leerColaOffline();
       cola.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), payload });
       guardarColaOffline(cola);
     }
 
     async function procesarColaOffline() {
-      if (procesandoCola || !navigator.onLine || !INSTANCIA_DB.valido) return;
+      if (procesandoCola || !navigator.onLine || !sesionActiva) return;
       const cola = leerColaOffline();
       if (!cola.length) return;
 
@@ -1153,11 +1289,7 @@
     }
 
     function sincronizarFondo(payload, mensajeError = 'Guardado localmente (se enviará al haber red)', onSuccess = null) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        mostrarToast(MENSAJE_SIN_BASE);
-        return;
-      }
+      if (!sesionActiva) return;
       if (!navigator.onLine) {
         encolarAccionOffline(payload);
         return;
@@ -1208,6 +1340,7 @@
     }
 
     function toggleMenuHamburguesa(e) {
+      if (!sesionActiva) return;
       if (e) e.stopPropagation();
       const menu = document.getElementById('menuHamburguesa');
       const btn = document.getElementById('btnHamburguesa');
@@ -1219,9 +1352,11 @@
     }
 
     function cambiarTab(tab = null, persistir = true) {
+      if (!sesionActiva) return;
       const destino = SECCIONES.includes(tab) ? tab : obtenerUltimaSeccion();
       SECCIONES.forEach(t => {
-        document.getElementById('vista-' + t).classList.toggle('hidden', t !== destino);
+        const sec = document.getElementById('vista-' + t);
+        if (sec) sec.classList.toggle('hidden', t !== destino);
         const menuItem = document.getElementById('menu-' + t);
         if (menuItem) menuItem.classList.toggle('active', t === destino);
       });
@@ -1240,11 +1375,7 @@
 
     function actualizarDesdeMenu() {
       cerrarMenuHamburguesa();
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        mostrarToast(MENSAJE_SIN_BASE);
-        return;
-      }
+      if (!sesionActiva) return;
       cargarEstado(true, true);
     }
 
@@ -1382,11 +1513,7 @@
 
     /* ================= CONFIRMACIÓN SUAVE LIMPIAR TODO ================= */
     function confirmarLimpiar(tipo, btnEl) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const mapa = {
         despensa: { fn: limpiarTodaDespensa, count: () => (estadoApp.despensa || []).length },
         pendientes: {
@@ -1429,24 +1556,22 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fechaEventoStr || ''))) return '';
       const [y, m, d] = fechaEventoStr.split('-').map(Number);
       const ev = new Date(y, m - 1, d);
-      const aviso = new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 2);
+      const aviso = new Date(ev.getFullYear(), ev.getMonth(), ev.getDate() - 3);
       return `${aviso.getFullYear()}-${String(aviso.getMonth() + 1).padStart(2, '0')}-${String(aviso.getDate()).padStart(2, '0')}`;
     }
 
     async function apiGet(params = {}) {
-      const base = getApiUrl();
-      if (!base) throw new Error(MENSAJE_SIN_BASE);
+      if (!sesionActiva || !sesionActiva.apiUrl) throw new Error('Sesión no iniciada');
       const qs = new URLSearchParams(params).toString();
-      const res = await fetch(`${base}?${qs}`);
+      const res = await fetch(`${sesionActiva.apiUrl}?${qs}`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || 'Error de API');
       return data;
     }
 
     async function apiPost(payload) {
-      const base = getApiUrl();
-      if (!base) throw new Error(MENSAJE_SIN_BASE);
-      const res = await fetch(base, {
+      if (!sesionActiva || !sesionActiva.apiUrl) throw new Error('Sesión no iniciada');
+      const res = await fetch(sesionActiva.apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
@@ -1457,19 +1582,8 @@
     }
 
     async function cargarEstado(forzarRed = false, mostrarAnimacion = false) {
-      actualizarEstadoVinculoUI();
-      if (!INSTANCIA_DB.valido) {
-        estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
-        renderTodo();
-        if (mostrarAnimacion) {
-          finalizarAnimacionEstado(MENSAJE_SIN_BASE);
-        } else {
-          mostrarToast(MENSAJE_SIN_BASE);
-        }
-        return;
-      }
-
-      const cached = localStorage.getItem(STORAGE_CACHE_KEY);
+      if (!sesionActiva) return;
+      const cached = localStorage.getItem(getCacheKey());
       if (cached && !forzarRed) {
         const parsed = JSON.parse(cached);
         estadoApp = {
@@ -1524,7 +1638,7 @@
       const movs = estadoApp.movimientos || [];
       const cont = document.getElementById('listaMovimientos');
       if (!movs.length) {
-        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay avisos. Crea un evento en Agenda.' : MENSAJE_SIN_BASE}</div>`;
+        cont.innerHTML = `<div class="card compacta sub">No hay avisos. Crea un evento en Agenda.</div>`;
         return;
       }
 
@@ -1569,11 +1683,7 @@
     }
 
     async function enviarReglaAAvisos(regla, btnEl) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const fechaEvento = String(regla.fechaEvento || regla.reglaDia || '').slice(0, 10);
       const mes = /^\d{4}-\d{2}/.test(fechaEvento)
         ? fechaEvento.slice(0, 7)
@@ -1619,11 +1729,7 @@
     }
 
     async function cambiarEstadoMov(fila, estado, conceptoCodificado, btnEl) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const concepto = decodeURIComponent(conceptoCodificado || '');
       if (btnEl && estado !== 'Pendiente') {
         btnEl.disabled = true;
@@ -1657,11 +1763,7 @@
     }
 
     async function eliminarMovimiento(fila, btnEl) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-mov-${fila}`);
       if (tarjeta) {
@@ -1695,7 +1797,7 @@
       const items = estadoApp.despensa || [];
       const cont = document.getElementById('listaDespensa');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay productos en la lista.' : MENSAJE_SIN_BASE}</div>`;
+        cont.innerHTML = `<div class="card compacta sub">No hay productos en la lista.</div>`;
         return;
       }
 
@@ -1716,11 +1818,7 @@
     }
 
     function toggleCheckDespensa(fila, checked) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const nuevoEstado = checked ? 'Comprado' : 'Pendiente';
       estadoApp.despensa = (estadoApp.despensa || []).map(i =>
         i.fila === fila ? { ...i, estado: nuevoEstado } : i
@@ -1739,11 +1837,7 @@
     }
 
     function limpiarTodaDespensa() {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const items = estadoApp.despensa || [];
       if (!items.length) return;
       const filas = items.map(i => i.fila).filter(f => f > 0);
@@ -1762,11 +1856,7 @@
     }
 
     async function agregarItem() {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const productoRaw = document.getElementById('prodNombre').value.trim();
       const producto = capitalizarPalabras(productoRaw);
       if (!producto) return mostrarToast('Escribe un producto');
@@ -1815,11 +1905,7 @@
     }
 
     async function borrarItem(fila, btnEl) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-desp-${fila}`);
       if (tarjeta) {
@@ -1866,7 +1952,7 @@
 
       const cont = document.getElementById('listaPendientes');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay pendientes.' : MENSAJE_SIN_BASE}</div>`;
+        cont.innerHTML = `<div class="card compacta sub">No hay pendientes.</div>`;
         return;
       }
 
@@ -1890,11 +1976,7 @@
     }
 
     async function agregarPendiente() {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const raw = document.getElementById('pendienteTexto').value.trim();
       const texto = capitalizarPalabras(raw);
       if (!texto) return mostrarToast('Escribe un pendiente');
@@ -1973,11 +2055,7 @@
     }
 
     function toggleCheckPendiente(fila, checked) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const nuevoEstado = checked ? 'Completado' : 'Pendiente';
       estadoApp.pendientes = (estadoApp.pendientes || []).map(p =>
         p.fila === fila ? { ...p, estado: nuevoEstado } : p
@@ -1995,11 +2073,7 @@
     }
 
     function limpiarTodosPendientes() {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const items = estadoApp.pendientes || [];
       if (!items.length) return;
       const filas = items.map(p => p.fila).filter(f => f > 0).sort((a, b) => b - a);
@@ -2017,11 +2091,7 @@
     }
 
     async function borrarPendiente(fila, btnEl) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-pend-${fila}`);
       if (tarjeta) {
@@ -2064,7 +2134,7 @@
       const items = estadoApp.notas || [];
       const cont = document.getElementById('listaNotas');
       if (!items.length) {
-        cont.innerHTML = `<div class="card compacta sub">${INSTANCIA_DB.valido ? 'No hay notas.' : MENSAJE_SIN_BASE}</div>`;
+        cont.innerHTML = `<div class="card compacta sub">No hay notas.</div>`;
         return;
       }
 
@@ -2083,11 +2153,7 @@
     }
 
     async function agregarNota() {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const raw = document.getElementById('notaTexto').value.trim();
       const texto = capitalizarPalabras(raw);
       if (!texto) return mostrarToast('Escribe una nota');
@@ -2164,11 +2230,7 @@
     }
 
     function limpiarTodasNotas() {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const items = estadoApp.notas || [];
       if (!items.length) return;
       const filas = items.map(n => n.fila).filter(f => f > 0).sort((a, b) => b - a);
@@ -2186,11 +2248,7 @@
     }
 
     async function borrarNota(fila, btnEl) {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-nota-${fila}`);
       if (tarjeta) {
@@ -2260,11 +2318,7 @@
     }
 
     async function guardarRegla() {
-      if (!INSTANCIA_DB.valido) {
-        actualizarEstadoVinculoUI();
-        return mostrarToast(MENSAJE_SIN_BASE);
-      }
-
+      if (!sesionActiva) return;
       const concepto = capitalizarPalabras(document.getElementById('reglaConcepto').value.trim());
       if (!concepto) return mostrarToast('Falta el nombre del evento');
       const fechaEvento = document.getElementById('reglaFecha').value.trim();
@@ -2315,7 +2369,7 @@
           tipo,
           fechaEvento,
           reglaDia: fechaEvento,
-          diasAviso: 2,
+          diasAviso: 3,
           activo: 'SI'
         }
       }, 'Guardado en cola offline', data => {
@@ -2330,13 +2384,10 @@
     /* ================= PWA & SERVICE WORKER OFFLINE ================= */
     (function initPwa() {
       if (location.protocol === 'https:') {
-        const startUrl = INSTANCIA_DB.valido
-          ? `https://ingarrezola.github.io/Agenda/?db=${encodeURIComponent(INSTANCIA_DB.clave)}`
-          : 'https://ingarrezola.github.io/Agenda/';
         const manifest = {
           name: 'HogarApp',
           short_name: 'HogarApp',
-          start_url: startUrl,
+          start_url: 'https://ingarrezola.github.io/Agenda/',
           scope: 'https://ingarrezola.github.io/Agenda/',
           display: 'standalone',
           background_color: '#0f172a',
@@ -2363,7 +2414,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'hogarapp-offline-v9';
+          const CACHE_NAME = 'hogarapp-offline-v10';
           const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
@@ -2408,7 +2459,7 @@
     })();
 
     window.addEventListener('online', () => {
-      if (!INSTANCIA_DB.valido) return;
+      if (!sesionActiva) return;
       mostrarToast('Conexión recuperada');
       procesarColaOffline().then(() => cargarEstado(true, false));
     });
@@ -2418,28 +2469,39 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) {
+      if (!document.hidden && sesionActiva) {
         const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
         renderHorariosAutobuses(enBuses);
         renderPendientes();
-        if (navigator.onLine && INSTANCIA_DB.valido) {
+        if (navigator.onLine) {
           procesarColaOffline();
         }
       }
     });
 
     setInterval(() => {
+      if (!sesionActiva) return;
       const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
       renderHorariosAutobuses(enBuses);
       renderPendientes();
     }, 60000);
 
     (function init() {
-      actualizarEstadoVinculoUI();
+      try {
+        const correoGuardado = normalizarCorreo(localStorage.getItem(STORAGE_SESION_CORREO));
+        if (correoGuardado) {
+          sesionActiva = buscarConfigPorCorreo(correoGuardado);
+        }
+      } catch (_) {}
+
+      aplicarEstadoSesionUI();
       actualizarIndicadorCola();
-      cambiarTab(obtenerUltimaSeccion(), false);
-      renderHorariosAutobuses(true);
-      cargarEstado(false, false);
+
+      if (sesionActiva) {
+        cambiarTab(obtenerUltimaSeccion(), false);
+        renderHorariosAutobuses(true);
+        cargarEstado(false, false);
+      }
     })();
   </script>
 </body>
