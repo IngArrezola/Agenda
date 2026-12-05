@@ -586,6 +586,57 @@
       color: #4ade80;
     }
 
+    /* Pequeño modal de confirmación al eliminar */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1050;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .confirm-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .confirm-box {
+      width: min(88vw, 310px);
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+      transform: scale(0.93);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .confirm-overlay.visible .confirm-box {
+      transform: scale(1);
+    }
+    .confirm-title {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .confirm-msg {
+      margin: 0 0 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
     .toast {
       position: fixed;
       top: 58px;
@@ -715,6 +766,17 @@
       <div class="spinner-ring"></div>
       <div class="check-badge">✓</div>
       <div id="syncLabel" class="sync-label">Actualizando...</div>
+    </div>
+  </div>
+
+  <div id="confirmOverlay" class="confirm-overlay" role="dialog" aria-modal="true" aria-hidden="true" onclick="if(event.target === this) cerrarModalConfirmacion();">
+    <div class="confirm-box">
+      <h3 id="confirmTitulo" class="confirm-title">¿Eliminar elemento?</h3>
+      <p id="confirmTexto" class="confirm-msg">Esta acción no se puede deshacer.</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn secondary sm" onclick="cerrarModalConfirmacion()">Cancelar</button>
+        <button id="btnConfirmarEliminar" type="button" class="btn danger sm" onclick="ejecutarConfirmacionEliminar()">Eliminar</button>
+      </div>
     </div>
   </div>
 
@@ -891,7 +953,7 @@
     const CONFIG_APP = {
       usuario: 'Kevin',
       scopeId: 'db_kevin',
-      apiUrl: 'https://script.google.com/macros/s/AKfycbxqDp8tzHDKy5SH64Vf2eP_6BMRVotBVJNuIS9GGJBhBdD1KwVbyfn_Ucxf9ExsZiOgfQ/exec'
+      apiUrl: 'https://script.google.com/macros/s/AKfycbz6QbitItTTN45mdH3cTN_MXsfXuftNuJXCcxwUywdH3-QCF-vRGD3KNu4cMxv8PBtkEQ/exec'
     };
 
     const CACHE_KEY = `pwa_hogar_cache_${CONFIG_APP.scopeId}`;
@@ -900,14 +962,14 @@
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg';
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
 
-    const HORARIOS_AUTOBUSES = {
+   const HORARIOS_AUTOBUSES = {
       tecoman: [
-        '8:00 a. m.', '10:00 a. m.', '12:00 p. m.', '2:00 p. m.', '4:00 p. m.',
-        '6:00 p. m.', '8:00 p. m.', '9:00 p. m.'
+        '8:00 a. m.', '10:00 a. m.', '12:00 p. m.', '2:00 p. m.',
+        '4:00 p. m.', '6:00 p. m.', '8:00 p. m.', '9:00 p. m.'
       ],
       madrid: [
-        '7:00 a. m.', '9:00 a. m.', '11:00 a. m.', '1:00 p. m.', '2:00 p. m.',
-        '3:00 p. m.', '5:00 p. m.', '7:00 p. m.', '9:00 p. m.'
+        '7:00 a. m.', '9:00 a. m.', '11:00 a. m.', '1:00 p. m.',
+        '2:00 p. m.', '3:00 p. m.', '5:00 p. m.', '7:00 p. m.', '9:00 p. m.'
       ]
     };
 
@@ -922,6 +984,7 @@
     let actualizandoEnCurso = false;
     let overlayTimer = null;
     let overlayDoneTimer = null;
+    let accionConfirmacionPendiente = null;
     const confirmacionesLimpiar = {};
 
     function guardarUltimaSeccion(tab) {
@@ -947,6 +1010,32 @@
         if (!Array.isArray(estadoApp.notas)) estadoApp.notas = [];
         localStorage.setItem(CACHE_KEY, JSON.stringify(estadoApp));
       } catch (_) {}
+    }
+
+    function abrirModalConfirmacion(titulo, texto, onConfirmar) {
+      const overlay = document.getElementById('confirmOverlay');
+      const tituloEl = document.getElementById('confirmTitulo');
+      const textoEl = document.getElementById('confirmTexto');
+      if (!overlay || !tituloEl || !textoEl) return;
+      tituloEl.textContent = titulo;
+      textoEl.textContent = texto;
+      accionConfirmacionPendiente = onConfirmar;
+      overlay.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => overlay.classList.add('visible'));
+    }
+
+    function cerrarModalConfirmacion() {
+      const overlay = document.getElementById('confirmOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('visible');
+      overlay.setAttribute('aria-hidden', 'true');
+      accionConfirmacionPendiente = null;
+    }
+
+    function ejecutarConfirmacionEliminar() {
+      const fn = accionConfirmacionPendiente;
+      cerrarModalConfirmacion();
+      if (typeof fn === 'function') fn();
     }
 
     function iniciarAnimacionEstado(textoCargando = 'Actualizando...') {
@@ -1163,6 +1252,7 @@
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         cerrarMenuHamburguesa();
+        cerrarModalConfirmacion();
       }
     });
 
@@ -1418,10 +1508,6 @@
       cont.innerHTML = movs.map(m => {
         const categoriaTexto = capitalizarPalabras(m.tipo || 'General');
         const estadoActual = String(m.estado || 'Pendiente');
-        const esPendiente = estadoActual === 'Pendiente';
-        const estadoFinal = 'Listo';
-        const textoBotonAccion = 'Marcar Como Listo';
-        const conceptoEscapado = encodeURIComponent(m.concepto);
 
         let badgeEstado = `<span class="badge b-pend">Pendiente</span>`;
         if (estadoActual !== 'Pendiente') {
@@ -1442,12 +1528,7 @@
                 </div>
               </div>
               <div class="item-acciones">
-                ${
-                  esPendiente
-                    ? `<button id="btn-mov-${m.fila}" class="btn sm" onclick="cambiarEstadoMov(${m.fila}, '${estadoFinal}', '${conceptoEscapado}', this)">${textoBotonAccion}</button>`
-                    : ''
-                }
-                <button class="btn danger sm" aria-label="Eliminar aviso" onclick="eliminarMovimiento(${m.fila}, this)">✕</button>
+                <button class="btn danger sm" aria-label="Eliminar aviso" onclick="solicitarEliminarMovimiento(${m.fila}, this)">✕</button>
               </div>
             </div>
           </div>
@@ -1500,37 +1581,14 @@
       });
     }
 
-    async function cambiarEstadoMov(fila, estado, conceptoCodificado, btnEl) {
-      const concepto = decodeURIComponent(conceptoCodificado || '');
-      if (btnEl && estado !== 'Pendiente') {
-        btnEl.disabled = true;
-        btnEl.className = 'btn completado sm';
-        btnEl.innerHTML = `<span class="check-pop">✓</span> ${estado}`;
-      }
-      await new Promise(r => setTimeout(r, 180));
-
-      estadoApp.movimientos = (estadoApp.movimientos || []).map(m =>
-        m.fila === fila ? { ...m, estado } : m
+    function solicitarEliminarMovimiento(fila, btnEl) {
+      const item = (estadoApp.movimientos || []).find(m => m.fila === fila);
+      const nombre = item ? `"${item.concepto}"` : 'este aviso';
+      abrirModalConfirmacion(
+        '¿Eliminar aviso?',
+        `Se eliminará ${nombre} de tu lista de avisos.`,
+        () => eliminarMovimiento(fila, btnEl)
       );
-      if (estado !== 'Pendiente' && concepto) {
-        estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
-          String(r.concepto).toLowerCase() !== concepto.toLowerCase()
-        );
-      }
-      guardarCacheLocal();
-      renderMovimientos();
-      renderReglas();
-      mostrarToast(`Marcado como ${estado}`);
-
-      if (fila > 0) {
-        sincronizarFondo({ action: 'marcarEstado', fila, estado, concepto }, 'Guardado en cola offline', data => {
-          if (Array.isArray(data.movimientos)) {
-            estadoApp.movimientos = data.movimientos;
-            guardarCacheLocal();
-            renderMovimientos();
-          }
-        });
-      }
     }
 
     async function eliminarMovimiento(fila, btnEl) {
@@ -1581,7 +1639,7 @@
               <input type="checkbox" ${completado ? 'checked' : ''} onchange="toggleCheckDespensa(${it.fila}, this.checked)" />
               <span class="prod-texto"><b>${prodCapitalizado}</b>${cantTexto}</span>
             </label>
-            <button class="btn danger sm" style="flex-shrink:0;" onclick="borrarItem(${it.fila}, this)">✕</button>
+            <button class="btn danger sm" style="flex-shrink:0;" onclick="solicitarBorrarItem(${it.fila}, this)">✕</button>
           </div>
         `;
       }).join('');
@@ -1671,6 +1729,16 @@
       });
     }
 
+    function solicitarBorrarItem(fila, btnEl) {
+      const item = (estadoApp.despensa || []).find(i => i.fila === fila);
+      const nombre = item ? `"${capitalizarPalabras(item.producto)}"` : 'este producto';
+      abrirModalConfirmacion(
+        '¿Eliminar producto?',
+        `Se quitará ${nombre} de la lista de despensa.`,
+        () => borrarItem(fila, btnEl)
+      );
+    }
+
     async function borrarItem(fila, btnEl) {
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-desp-${fila}`);
@@ -1733,7 +1801,7 @@
             </label>
             <div class="item-acciones">
               <button class="btn secondary sm" aria-label="Editar pendiente" onclick="prepararEdicionPendiente(${p.fila})">✎</button>
-              <button class="btn danger sm" aria-label="Eliminar pendiente" onclick="borrarPendiente(${p.fila}, this)">✕</button>
+              <button class="btn danger sm" aria-label="Eliminar pendiente" onclick="solicitarBorrarPendiente(${p.fila}, this)">✕</button>
             </div>
           </div>
         `;
@@ -1852,6 +1920,16 @@
       });
     }
 
+    function solicitarBorrarPendiente(fila, btnEl) {
+      const item = (estadoApp.pendientes || []).find(p => p.fila === fila);
+      const nombre = item ? `"${capitalizarPalabras(item.texto)}"` : 'este pendiente';
+      abrirModalConfirmacion(
+        '¿Eliminar pendiente?',
+        `Se eliminará ${nombre} de tu lista.`,
+        () => borrarPendiente(fila, btnEl)
+      );
+    }
+
     async function borrarPendiente(fila, btnEl) {
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-pend-${fila}`);
@@ -1905,7 +1983,7 @@
             <div class="nota-texto">${textoCap}</div>
             <div class="item-acciones">
               <button class="btn secondary sm" aria-label="Editar nota" onclick="prepararEdicionNota(${n.fila})">✎</button>
-              <button class="btn danger sm" aria-label="Eliminar nota" onclick="borrarNota(${n.fila}, this)">✕</button>
+              <button class="btn danger sm" aria-label="Eliminar nota" onclick="solicitarBorrarNota(${n.fila}, this)">✕</button>
             </div>
           </div>
         `;
@@ -2003,6 +2081,14 @@
           fila
         });
       });
+    }
+
+    function solicitarBorrarNota(fila, btnEl) {
+      abrirModalConfirmacion(
+        '¿Eliminar nota?',
+        'Esta nota se eliminará de forma permanente.',
+        () => borrarNota(fila, btnEl)
+      );
     }
 
     async function borrarNota(fila, btnEl) {
@@ -2169,7 +2255,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'hogarapp-offline-v12';
+          const CACHE_NAME = 'hogarapp-offline-v14';
           const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
