@@ -590,23 +590,12 @@
       color: #4ade80;
       font-weight: 700;
     }
-    .bus-lista li.hora-pronto {
-      border-left: 3px solid var(--info);
-    }
     .bus-tag {
       font-size: 0.65rem;
       padding: 1px 6px;
       border-radius: 999px;
       background: rgba(34, 197, 94, 0.22);
       color: #4ade80;
-      flex-shrink: 0;
-    }
-    .bus-tag-pronto {
-      font-size: 0.64rem;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.18);
-      color: #7dd3fc;
       flex-shrink: 0;
     }
 
@@ -1041,23 +1030,17 @@
   </main>
 
   <script>
-    /* =========================================================================
-       ASIGNACIÓN DE BASE DE DATOS POR CORREO DE GOOGLE
-       - Agrega cada usuario con su correo en minúsculas, su scopeId aislado y
-         la URL (/exec) de su propia Web App de Google Apps Script.
-       ========================================================================= */
     const BASES_POR_CORREO = {
       'kevinarrezola80@gmail.com': {
         usuario: 'Kevin',
         scopeId: 'db_kevin',
         apiUrl: 'https://script.google.com/macros/s/AKfycbxqDp8tzHDKy5SH64Vf2eP_6BMRVotBVJNuIS9GGJBhBdD1KwVbyfn_Ucxf9ExsZiOgfQ/exec'
       },
-
-           'Yomari@gmail.com': {
-            usuario: 'Yomari',
-            scopeId: 'db_Yomari',
-            apiUrl: 'https://script.google.com/macros/s/URL_WEBAPP_DE_JUANITO/exec'
-       }
+      'yomari@gmail.com': {
+        usuario: 'Yomari',
+        scopeId: 'db_yomari',
+        apiUrl: 'https://script.google.com/macros/s/URL_WEBAPP_DE_JUANITO/exec'
+      }
     };
 
     const STORAGE_SESION_CORREO = 'hogarapp_sesion_correo_v1';
@@ -1236,7 +1219,6 @@
       } catch (_) {}
     }
 
-    /* ================= ANIMACIÓN DE ACTUALIZACIÓN / GUARDADO ================= */
     function iniciarAnimacionEstado(textoCargando = 'Actualizando...') {
       clearTimeout(overlayTimer);
       clearTimeout(overlayDoneTimer);
@@ -1278,7 +1260,6 @@
       finalizarAnimacionEstado(textoFinal);
     }
 
-    /* ================= COLA OFFLINE (OUTBOX) ================= */
     function leerColaOffline() {
       if (!sesionActiva) return [];
       try {
@@ -1479,21 +1460,13 @@
 
       let horas = parseInt(matchHora[1], 10);
       const minutos = parseInt(matchHora[2], 10) || 0;
-      const esPm = /p\s*\.?\s*m\s*\.?/.test(texto);
-      const esAm = /a\s*\.?\s*m\s*\.?/.test(texto);
+      const esPm = texto.includes('p. m.') || texto.includes('p.m.') || texto.includes('pm');
+      const esAm = texto.includes('a. m.') || texto.includes('a.m.') || texto.includes('am');
 
       if (esPm && horas !== 12) horas += 12;
       if (esAm && horas === 12) horas = 0;
 
       return horas * 60 + minutos;
-    }
-
-    function formatearDiferenciaMinutos(diff) {
-      if (diff <= 0) return 'Saliendo ahora';
-      if (diff < 60) return `En ${diff} min`;
-      const h = Math.floor(diff / 60);
-      const m = diff % 60;
-      return m > 0 ? `En ${h}h ${m}m` : `En ${h}h`;
     }
 
     function enfocarProximoBus(ul, hacerScroll) {
@@ -1528,11 +1501,11 @@
       if (pendientesHoy.length > 0) {
         const primero = pendientesHoy[0];
         const diffPrimero = primero.mins - minsAhora;
-        textoSiguiente = `Próximo: ${primero.hora}`;
-        textoCuenta = formatearDiferenciaMinutos(diffPrimero);
+        textoSiguiente = `Siguiente: ${primero.hora}`;
+        textoCuenta = diffPrimero === 0 ? 'Sale ahora' : `En ${diffPrimero} min`;
       } else {
         textoSiguiente = `Mañana: ${horas[0]}`;
-        textoCuenta = `Inicia ${horas[0]}`;
+        textoCuenta = 'Sin salidas hoy';
       }
 
       if (listaMostrar.length === 0) {
@@ -1543,9 +1516,6 @@
         ul.innerHTML = listaMostrar.map(item => {
           const esPasada = item.mins < minsAhora;
           const esProximo = proximoMins !== null && item.mins === proximoMins;
-          const diff = item.mins - minsAhora;
-          const saleEn30 = !esPasada && diff > 0 && diff <= 30;
-
           let clase = '';
           let badge = '';
 
@@ -1554,9 +1524,6 @@
           } else if (esProximo) {
             clase = 'hora-proxima';
             badge = `<span class="bus-tag">Próx.</span>`;
-          } else if (saleEn30) {
-            clase = 'hora-pronto';
-            badge = `<span class="bus-tag-pronto">${diff}m</span>`;
           }
 
           return `<li class="${clase}"><span>${item.hora}</span>${badge}</li>`;
@@ -1578,7 +1545,6 @@
       }
     }
 
-    /* ================= CONFIRMACIÓN SUAVE LIMPIAR TODO ================= */
     function confirmarLimpiar(tipo, btnEl) {
       if (!sesionActiva) return;
       const mapa = {
@@ -2000,7 +1966,6 @@
       }
     }
 
-    /* ================= PENDIENTES (LISTA ÚNICA) ================= */
     function prepararEdicionPendiente(fila) {
       const item = (estadoApp.pendientes || []).find(p => p.fila === fila);
       if (!item) return;
@@ -2185,7 +2150,6 @@
       }
     }
 
-    /* ================= NOTAS (LISTA ÚNICA) ================= */
     function prepararEdicionNota(fila) {
       const item = (estadoApp.notas || []).find(n => n.fila === fila);
       if (!item) return;
@@ -2448,7 +2412,6 @@
       });
     }
 
-    /* ================= PWA & SERVICE WORKER OFFLINE ================= */
     (function initPwa() {
       if (location.protocol === 'https:') {
         const manifest = {
