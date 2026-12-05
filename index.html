@@ -68,6 +68,95 @@
       color: var(--text);
       padding-bottom: 24px;
     }
+
+    /* Pantalla de bienvenida suave */
+    .welcome-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 22px;
+      text-align: center;
+      opacity: 1;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+    }
+    .welcome-splash.ocultar {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .welcome-contenido {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      max-width: 320px;
+      transform: translateY(10px);
+      opacity: 0;
+      animation: entradaBienvenida 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .welcome-splash.ocultar .welcome-contenido {
+      transform: translateY(-6px) scale(0.98);
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    @keyframes entradaBienvenida {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .welcome-header-texto {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .welcome-saludo {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .welcome-subtitulo {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #4ade80;
+      line-height: 1.35;
+    }
+    .welcome-logo-box {
+      width: 92px;
+      height: 92px;
+      border-radius: 24px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: #4ade80;
+    }
+    .welcome-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .welcome-app-nombre {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
     header {
       position: sticky;
       top: 0;
@@ -658,6 +747,32 @@
   </style>
 </head>
 <body>
+  <!-- Pantalla de bienvenida -->
+  <div id="welcomeSplash" class="welcome-splash" aria-hidden="true">
+    <div class="welcome-contenido">
+      <div class="welcome-header-texto">
+        <div class="welcome-saludo">Bienvenido</div>
+        <div class="welcome-subtitulo">Tu Hogar Organizado,<br />En Un Solo Lugar</div>
+      </div>
+
+      <div class="welcome-logo-box">
+        <img
+          src="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg"
+          alt="HogarApp"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+        />
+        <svg style="display:none;" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20h14V9.5"></path>
+          <path d="M9 14h6"></path>
+          <path d="M10 14l1 4h3l1-4"></path>
+        </svg>
+      </div>
+
+      <div class="welcome-app-nombre">HogarApp</div>
+    </div>
+  </div>
+
   <header>
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
@@ -962,7 +1077,7 @@
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg';
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
 
-   const HORARIOS_AUTOBUSES = {
+    const HORARIOS_AUTOBUSES = {
       tecoman: [
         '8:00 a. m.', '10:00 a. m.', '12:00 p. m.', '2:00 p. m.',
         '4:00 p. m.', '6:00 p. m.', '8:00 p. m.', '9:00 p. m.'
@@ -986,6 +1101,72 @@
     let overlayDoneTimer = null;
     let accionConfirmacionPendiente = null;
     const confirmacionesLimpiar = {};
+
+    /* Protección contra reaparición fantasma al borrar */
+    const eliminadosRecientes = {
+      movimientos: new Set(),
+      despensa: new Set(),
+      pendientes: new Set(),
+      notas: new Set()
+    };
+
+    const borradosPendientesPorTexto = {
+      despensa: new Set(),
+      pendientes: new Set(),
+      notas: new Set()
+    };
+
+    function claveNormalizada(texto) {
+      return String(texto || '').trim().toLowerCase();
+    }
+
+    function marcarEliminado(listaKey, fila, texto = '') {
+      if (fila > 0) {
+        eliminadosRecientes[listaKey].add(Number(fila));
+      }
+      const clave = claveNormalizada(texto);
+      if (clave && borradosPendientesPorTexto[listaKey]) {
+        borradosPendientesPorTexto[listaKey].add(clave);
+      }
+    }
+
+    function limpiarMarcaEliminado(listaKey, fila, texto = '') {
+      if (fila > 0) {
+        eliminadosRecientes[listaKey].delete(Number(fila));
+      }
+      const clave = claveNormalizada(texto);
+      if (clave && borradosPendientesPorTexto[listaKey]) {
+        borradosPendientesPorTexto[listaKey].delete(clave);
+      }
+    }
+
+    function estaEliminado(listaKey, item, campoTexto = 'texto') {
+      const fila = Number(item && item.fila);
+      if (fila > 0 && eliminadosRecientes[listaKey].has(fila)) {
+        return true;
+      }
+      const clave = claveNormalizada(item && item[campoTexto]);
+      if (clave && borradosPendientesPorTexto[listaKey] && borradosPendientesPorTexto[listaKey].has(clave)) {
+        return true;
+      }
+      return false;
+    }
+
+    function filtrarEliminadosEnEstado() {
+      estadoApp.movimientos = (estadoApp.movimientos || []).filter(m => !estaEliminado('movimientos', m, 'concepto'));
+      estadoApp.despensa = (estadoApp.despensa || []).filter(i => !estaEliminado('despensa', i, 'producto'));
+      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => !estaEliminado('pendientes', p, 'texto'));
+      estadoApp.notas = (estadoApp.notas || []).filter(n => !estaEliminado('notas', n, 'texto'));
+    }
+
+    function ocultarPantallaBienvenida() {
+      const splash = document.getElementById('welcomeSplash');
+      if (!splash || splash.classList.contains('ocultar')) return;
+      splash.classList.add('ocultar');
+      setTimeout(() => {
+        splash.remove();
+      }, 480);
+    }
 
     function guardarUltimaSeccion(tab) {
       try {
@@ -1138,6 +1319,7 @@
             if (Array.isArray(data.despensa)) estadoApp.despensa = data.despensa;
             if (Array.isArray(data.pendientes)) estadoApp.pendientes = data.pendientes;
             if (Array.isArray(data.notas)) estadoApp.notas = data.notas;
+            filtrarEliminadosEnEstado();
           }
         } catch (_) {
           break;
@@ -1439,6 +1621,7 @@
             pendientes: Array.isArray(parsed.pendientes) ? parsed.pendientes : [],
             notas: Array.isArray(parsed.notas) ? parsed.notas : []
           };
+          filtrarEliminadosEnEstado();
           renderTodo();
         } catch (_) {}
       }
@@ -1468,6 +1651,7 @@
           pendientes: Array.isArray(data.pendientes) ? data.pendientes : (estadoApp.pendientes || []),
           notas: Array.isArray(data.notas) ? data.notas : (estadoApp.notas || [])
         };
+        filtrarEliminadosEnEstado();
         guardarCacheLocal();
         renderTodo();
         if (mostrarAnimacion) {
@@ -1488,6 +1672,7 @@
     }
 
     function renderTodo() {
+      filtrarEliminadosEnEstado();
       renderMovimientos();
       renderDespensa();
       renderReglas();
@@ -1498,7 +1683,7 @@
     }
 
     function renderMovimientos() {
-      const movs = estadoApp.movimientos || [];
+      const movs = (estadoApp.movimientos || []).filter(m => !estaEliminado('movimientos', m, 'concepto'));
       const cont = document.getElementById('listaMovimientos');
       if (!movs.length) {
         cont.innerHTML = `<div class="card compacta sub">No hay avisos. Crea un evento en Agenda.</div>`;
@@ -1543,6 +1728,8 @@
         : (estadoApp.hoy && /^\d{4}-\d{2}/.test(estadoApp.hoy) ? estadoApp.hoy.slice(0, 7) : new Date().toISOString().slice(0, 7));
       const fechaAviso = calcularFechaAvisoAutomatica(fechaEvento);
 
+      limpiarMarcaEliminado('movimientos', null, regla.concepto);
+
       estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
         r.fila !== regla.fila && String(r.concepto).toLowerCase() !== String(regla.concepto).toLowerCase()
       );
@@ -1575,6 +1762,7 @@
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
         if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
+        filtrarEliminadosEnEstado();
         guardarCacheLocal();
         renderMovimientos();
         renderReglas();
@@ -1593,6 +1781,10 @@
 
     async function eliminarMovimiento(fila, btnEl) {
       if (btnEl) btnEl.disabled = true;
+      const itemObjetivo = (estadoApp.movimientos || []).find(m => m.fila === fila);
+      const conceptoObjetivo = itemObjetivo ? itemObjetivo.concepto : '';
+      marcarEliminado('movimientos', fila, conceptoObjetivo);
+
       const tarjeta = document.getElementById(`item-mov-${fila}`);
       if (tarjeta) {
         tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
@@ -1600,7 +1792,7 @@
         await new Promise(r => setTimeout(r, 240));
       }
 
-      estadoApp.movimientos = (estadoApp.movimientos || []).filter(m => m.fila !== fila);
+      estadoApp.movimientos = (estadoApp.movimientos || []).filter(m => !estaEliminado('movimientos', m, 'concepto'));
       guardarCacheLocal();
       renderMovimientos();
       mostrarToast('Aviso eliminado');
@@ -1609,9 +1801,11 @@
         sincronizarFondo({ action: 'eliminarMovimiento', fila }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.movimientos)) {
             estadoApp.movimientos = data.movimientos;
+            filtrarEliminadosEnEstado();
             guardarCacheLocal();
             renderMovimientos();
           }
+          limpiarMarcaEliminado('movimientos', fila, conceptoObjetivo);
         });
       }
     }
@@ -1622,7 +1816,7 @@
     }
 
     function renderDespensa() {
-      const items = estadoApp.despensa || [];
+      const items = (estadoApp.despensa || []).filter(it => !estaEliminado('despensa', it, 'producto'));
       const cont = document.getElementById('listaDespensa');
       if (!items.length) {
         cont.innerHTML = `<div class="card compacta sub">No hay productos en la lista.</div>`;
@@ -1666,7 +1860,11 @@
     function limpiarTodaDespensa() {
       const items = estadoApp.despensa || [];
       if (!items.length) return;
-      const filas = items.map(i => i.fila).filter(f => f > 0);
+      const filas = [];
+      items.forEach(i => {
+        marcarEliminado('despensa', i.fila, i.producto);
+        if (i.fila > 0) filas.push(i.fila);
+      });
       estadoApp.despensa = [];
       guardarCacheLocal();
       renderDespensa();
@@ -1677,6 +1875,14 @@
           action: 'eliminarItemDespensa',
           fila,
           semana: estadoApp.semanaActual || ''
+        }, 'Guardado en cola offline', data => {
+          if (Array.isArray(data.despensa)) {
+            estadoApp.despensa = data.despensa;
+            filtrarEliminadosEnEstado();
+            guardarCacheLocal();
+            renderDespensa();
+          }
+          limpiarMarcaEliminado('despensa', fila, '');
         });
       });
     }
@@ -1689,6 +1895,8 @@
       const semana = estadoApp.semanaActual || '';
       const btn = document.getElementById('btnAgregarDespensa');
       const filaTemp = tempIdCounter--;
+
+      limpiarMarcaEliminado('despensa', null, producto);
 
       estadoApp.despensa = estadoApp.despensa || [];
       estadoApp.despensa.unshift({
@@ -1723,6 +1931,7 @@
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.despensa)) {
           estadoApp.despensa = data.despensa;
+          filtrarEliminadosEnEstado();
           guardarCacheLocal();
           renderDespensa();
         }
@@ -1741,13 +1950,17 @@
 
     async function borrarItem(fila, btnEl) {
       if (btnEl) btnEl.disabled = true;
+      const itemObjetivo = (estadoApp.despensa || []).find(i => i.fila === fila);
+      const prodObjetivo = itemObjetivo ? itemObjetivo.producto : '';
+      marcarEliminado('despensa', fila, prodObjetivo);
+
       const tarjeta = document.getElementById(`item-desp-${fila}`);
       if (tarjeta) {
         tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
         requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
         await new Promise(r => setTimeout(r, 240));
       }
-      estadoApp.despensa = (estadoApp.despensa || []).filter(i => i.fila !== fila);
+      estadoApp.despensa = (estadoApp.despensa || []).filter(i => !estaEliminado('despensa', i, 'producto'));
       guardarCacheLocal();
       renderDespensa();
       mostrarToast('Eliminado');
@@ -1760,9 +1973,11 @@
         }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.despensa)) {
             estadoApp.despensa = data.despensa;
+            filtrarEliminadosEnEstado();
             guardarCacheLocal();
             renderDespensa();
           }
+          limpiarMarcaEliminado('despensa', fila, prodObjetivo);
         });
       }
     }
@@ -1780,6 +1995,7 @@
 
     function renderPendientes() {
       const items = (estadoApp.pendientes || [])
+        .filter(p => !estaEliminado('pendientes', p, 'texto'))
         .map(p => ({ ...p, _completado: p.estado === 'Completado' }))
         .sort((a, b) => (a._completado === b._completado ? 0 : (a._completado ? 1 : -1)));
 
@@ -1815,6 +2031,7 @@
       const btn = document.getElementById('btnGuardarPendiente');
       const filaEditar = pendienteEditandoFila;
 
+      limpiarMarcaEliminado('pendientes', null, texto);
       estadoApp.pendientes = estadoApp.pendientes || [];
 
       if (filaEditar !== null) {
@@ -1845,6 +2062,7 @@
         }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.pendientes)) {
             estadoApp.pendientes = data.pendientes;
+            filtrarEliminadosEnEstado();
             guardarCacheLocal();
             renderPendientes();
           }
@@ -1880,6 +2098,7 @@
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.pendientes)) {
           estadoApp.pendientes = data.pendientes;
+          filtrarEliminadosEnEstado();
           guardarCacheLocal();
           renderPendientes();
         }
@@ -1906,7 +2125,12 @@
     function limpiarTodosPendientes() {
       const items = estadoApp.pendientes || [];
       if (!items.length) return;
-      const filas = items.map(p => p.fila).filter(f => f > 0).sort((a, b) => b - a);
+      const filas = [];
+      items.forEach(p => {
+        marcarEliminado('pendientes', p.fila, p.texto);
+        if (p.fila > 0) filas.push(p.fila);
+      });
+      filas.sort((a, b) => b - a);
       estadoApp.pendientes = [];
       guardarCacheLocal();
       renderPendientes();
@@ -1916,6 +2140,14 @@
         sincronizarFondo({
           action: 'eliminarPendiente',
           fila
+        }, 'Guardado en cola offline', data => {
+          if (Array.isArray(data.pendientes)) {
+            estadoApp.pendientes = data.pendientes;
+            filtrarEliminadosEnEstado();
+            guardarCacheLocal();
+            renderPendientes();
+          }
+          limpiarMarcaEliminado('pendientes', fila, '');
         });
       });
     }
@@ -1932,13 +2164,17 @@
 
     async function borrarPendiente(fila, btnEl) {
       if (btnEl) btnEl.disabled = true;
+      const itemObjetivo = (estadoApp.pendientes || []).find(p => p.fila === fila);
+      const textoObjetivo = itemObjetivo ? itemObjetivo.texto : '';
+      marcarEliminado('pendientes', fila, textoObjetivo);
+
       const tarjeta = document.getElementById(`item-pend-${fila}`);
       if (tarjeta) {
         tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
         requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
         await new Promise(r => setTimeout(r, 240));
       }
-      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => p.fila !== fila);
+      estadoApp.pendientes = (estadoApp.pendientes || []).filter(p => !estaEliminado('pendientes', p, 'texto'));
       guardarCacheLocal();
       renderPendientes();
       mostrarToast('Eliminado');
@@ -1950,9 +2186,11 @@
         }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.pendientes)) {
             estadoApp.pendientes = data.pendientes;
+            filtrarEliminadosEnEstado();
             guardarCacheLocal();
             renderPendientes();
           }
+          limpiarMarcaEliminado('pendientes', fila, textoObjetivo);
         });
       }
     }
@@ -1969,7 +2207,7 @@
     }
 
     function renderNotas() {
-      const items = estadoApp.notas || [];
+      const items = (estadoApp.notas || []).filter(n => !estaEliminado('notas', n, 'texto'));
       const cont = document.getElementById('listaNotas');
       if (!items.length) {
         cont.innerHTML = `<div class="card compacta sub">No hay notas.</div>`;
@@ -1997,6 +2235,7 @@
       const btn = document.getElementById('btnGuardarNota');
       const filaEditar = notaEditandoFila;
 
+      limpiarMarcaEliminado('notas', null, texto);
       estadoApp.notas = estadoApp.notas || [];
 
       if (filaEditar !== null) {
@@ -2027,6 +2266,7 @@
         }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.notas)) {
             estadoApp.notas = data.notas;
+            filtrarEliminadosEnEstado();
             guardarCacheLocal();
             renderNotas();
           }
@@ -2060,6 +2300,7 @@
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.notas)) {
           estadoApp.notas = data.notas;
+          filtrarEliminadosEnEstado();
           guardarCacheLocal();
           renderNotas();
         }
@@ -2069,7 +2310,12 @@
     function limpiarTodasNotas() {
       const items = estadoApp.notas || [];
       if (!items.length) return;
-      const filas = items.map(n => n.fila).filter(f => f > 0).sort((a, b) => b - a);
+      const filas = [];
+      items.forEach(n => {
+        marcarEliminado('notas', n.fila, n.texto);
+        if (n.fila > 0) filas.push(n.fila);
+      });
+      filas.sort((a, b) => b - a);
       estadoApp.notas = [];
       guardarCacheLocal();
       renderNotas();
@@ -2079,6 +2325,14 @@
         sincronizarFondo({
           action: 'eliminarNota',
           fila
+        }, 'Guardado en cola offline', data => {
+          if (Array.isArray(data.notas)) {
+            estadoApp.notas = data.notas;
+            filtrarEliminadosEnEstado();
+            guardarCacheLocal();
+            renderNotas();
+          }
+          limpiarMarcaEliminado('notas', fila, '');
         });
       });
     }
@@ -2093,13 +2347,17 @@
 
     async function borrarNota(fila, btnEl) {
       if (btnEl) btnEl.disabled = true;
+      const itemObjetivo = (estadoApp.notas || []).find(n => n.fila === fila);
+      const textoObjetivo = itemObjetivo ? itemObjetivo.texto : '';
+      marcarEliminado('notas', fila, textoObjetivo);
+
       const tarjeta = document.getElementById(`item-nota-${fila}`);
       if (tarjeta) {
         tarjeta.style.maxHeight = `${tarjeta.scrollHeight + 16}px`;
         requestAnimationFrame(() => tarjeta.classList.add('card-salida'));
         await new Promise(r => setTimeout(r, 240));
       }
-      estadoApp.notas = (estadoApp.notas || []).filter(n => n.fila !== fila);
+      estadoApp.notas = (estadoApp.notas || []).filter(n => !estaEliminado('notas', n, 'texto'));
       guardarCacheLocal();
       renderNotas();
       mostrarToast('Eliminada');
@@ -2111,9 +2369,11 @@
         }, 'Guardado en cola offline', data => {
           if (Array.isArray(data.notas)) {
             estadoApp.notas = data.notas;
+            filtrarEliminadosEnEstado();
             guardarCacheLocal();
             renderNotas();
           }
+          limpiarMarcaEliminado('notas', fila, textoObjetivo);
         });
       }
     }
@@ -2172,6 +2432,8 @@
       const mes = fechaEvento.slice(0, 7);
       const fechaAviso = calcularFechaAvisoAutomatica(fechaEvento);
 
+      limpiarMarcaEliminado('movimientos', null, concepto);
+
       iniciarAnimacionEstado('Guardando agenda...');
 
       estadoApp.reglas = (estadoApp.reglas || []).filter(r =>
@@ -2217,6 +2479,7 @@
       }, 'Guardado en cola offline', data => {
         if (Array.isArray(data.movimientos)) estadoApp.movimientos = data.movimientos;
         if (Array.isArray(data.reglas)) estadoApp.reglas = data.reglas;
+        filtrarEliminadosEnEstado();
         guardarCacheLocal();
         renderMovimientos();
         renderReglas();
@@ -2255,7 +2518,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'hogarapp-offline-v14';
+          const CACHE_NAME = 'hogarapp-offline-v16';
           const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
@@ -2330,6 +2593,7 @@
       cambiarTab(obtenerUltimaSeccion(), false);
       renderHorariosAutobuses(true);
       cargarEstado(false, false);
+      setTimeout(ocultarPantallaBienvenida, 950);
     })();
   </script>
 </body>
