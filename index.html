@@ -81,14 +81,6 @@
       gap: 8px;
       max-width: 100%;
     }
-    body.sin-sesion header {
-      background: transparent;
-      border-bottom-color: transparent;
-      justify-content: flex-end;
-    }
-    body.sin-sesion .brand {
-      display: none;
-    }
     .brand {
       display: flex;
       align-items: center;
@@ -181,87 +173,6 @@
       border-color: var(--info);
     }
     .btn.sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 7px; }
-
-    /* Pantalla de inicio de sesión */
-    .login-wrap {
-      min-height: calc(100vh - 84px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      padding: 14px 0 20px;
-    }
-    .login-hero {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 12px;
-      padding: 4px 8px 0;
-    }
-    .login-emblem {
-      position: relative;
-      width: 98px;
-      height: 98px;
-      border-radius: 24px;
-      background: radial-gradient(circle at 30% 25%, rgba(74, 222, 128, 0.24), rgba(56, 189, 248, 0.12) 60%, rgba(30, 41, 59, 0.92) 100%);
-      border: 1.5px solid rgba(74, 222, 128, 0.48);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 28px rgba(34, 197, 94, 0.18);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .login-emblem img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .login-tagline {
-      margin: 0;
-      font-size: 1.04rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      line-height: 1.35;
-      color: var(--text);
-      max-width: 24ch;
-      overflow-wrap: anywhere;
-    }
-    .login-card {
-      width: 100%;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px 16px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
-    }
-    .login-title {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
-      text-align: center;
-    }
-    .login-sub {
-      margin: 0 0 16px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      text-align: center;
-      line-height: 1.4;
-    }
-    .login-error {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      color: #fca5a5;
-      border-radius: 9px;
-      padding: 8px 10px;
-      margin-top: 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-align: center;
-      overflow-wrap: anywhere;
-    }
 
     /* Menú de hamburguesa */
     .menu-wrapper {
@@ -599,7 +510,7 @@
       flex-shrink: 0;
     }
 
-    /* Overlay de actualización / confirmación en media pantalla */
+    /* Overlay de actualización / confirmación */
     .sync-overlay {
       position: fixed;
       inset: 0;
@@ -788,20 +699,12 @@
           <span>Horarios Autobuses</span>
         </button>
         <div class="hamburger-sep"></div>
-        <button class="hamburger-item" type="button" role="menuitem" onclick="actualizarDesdeMenu()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button id="btnMenuActualizar" class="hamburger-item" type="button" role="menuitem" onclick="actualizarDesdeMenu()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
             <polyline points="21 3 21 9 15 9"></polyline>
           </svg>
           <span>Actualizar</span>
-        </button>
-        <button class="hamburger-item" type="button" role="menuitem" onclick="cerrarSesionApp()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-          <span>Cerrar sesión</span>
         </button>
       </div>
     </div>
@@ -818,52 +721,7 @@
   <div class="toast" id="toast"></div>
 
   <main>
-    <!-- PANTALLA DE INICIO DE SESIÓN CON CUENTA DE GOOGLE -->
-    <section id="vista-login" class="login-wrap hidden">
-      <div class="login-hero">
-        <div class="login-emblem" aria-hidden="true">
-          <img
-            src="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg"
-            alt="HogarApp"
-            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-          />
-          <svg style="display:none;" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5L12 3l9 7.5"></path>
-            <path d="M5 9.5V20h14V9.5"></path>
-            <path d="M9 14h6"></path>
-            <path d="M10 14l1 4h3l1-4"></path>
-          </svg>
-        </div>
-        <p class="login-tagline">Tu Espacio Del Hogar Organizado</p>
-      </div>
-
-      <div class="login-card">
-        <h2 class="login-title">Inicia Sesión Con Tu Correo</h2>
-        <p class="login-sub">Ingresa Tu Correo para Vincular Tu Base De Datos.</p>
-
-        <div class="form-grid">
-          <div class="field full">
-            <label for="loginCorreoInput">Correo</label>
-            <input
-              id="loginCorreoInput"
-              type="email"
-              inputmode="email"
-              autocomplete="email"
-              placeholder="ejemplo@gmail.com"
-              onkeydown="if(event.key==='Enter'){ event.preventDefault(); iniciarSesionConCorreo(); }"
-            />
-          </div>
-          <button id="btnIniciarSesionGoogle" class="btn full" type="button" onclick="iniciarSesionConCorreo()">
-            Iniciar sesión
-          </button>
-        </div>
-
-        <div id="loginErrorMsg" class="login-error hidden"></div>
-      </div>
-    </section>
-
-    <!-- CONTENIDO PRINCIPAL DE LA APP -->
-    <div id="appContenido" class="hidden">
+    <div id="appContenido">
       <!-- VISTA 1: AVISOS -->
       <section id="vista-avisos">
         <div id="listaMovimientos" class="lista-scroll"></div>
@@ -1030,24 +888,15 @@
   </main>
 
   <script>
-    const BASES_POR_CORREO = {
-      'kevinarrezola80@gmail.com': {
-        usuario: 'Kevin',
-        scopeId: 'db_kevin',
-        apiUrl: 'https://script.google.com/macros/s/AKfycbxqDp8tzHDKy5SH64Vf2eP_6BMRVotBVJNuIS9GGJBhBdD1KwVbyfn_Ucxf9ExsZiOgfQ/exec'
-      },
-      'yomari@gmail.com': {
-        usuario: 'Yomari',
-        scopeId: 'db_yomari',
-        apiUrl: ''
-      },
-      'usuario@gmail.com': {
-        usuario: 'Usuario',
-        scopeId: 'db_usuario',
-        apiUrl: ''
-      }
+    const CONFIG_APP = {
+      usuario: 'Kevin',
+      scopeId: 'db_kevin',
+      apiUrl: 'https://script.google.com/macros/s/AKfycbxqDp8tzHDKy5SH64Vf2eP_6BMRVotBVJNuIS9GGJBhBdD1KwVbyfn_Ucxf9ExsZiOgfQ/exec'
     };
-    const STORAGE_SESION_CORREO = 'hogarapp_sesion_correo_v1';
+
+    const CACHE_KEY = `pwa_hogar_cache_${CONFIG_APP.scopeId}`;
+    const LAST_TAB_KEY = `pwa_hogar_ultima_seccion_${CONFIG_APP.scopeId}`;
+    const OUTBOX_KEY = `pwa_hogar_outbox_v1_${CONFIG_APP.scopeId}`;
     const ICONO_GITHUB_URL = 'https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg';
     const SECCIONES = ['avisos', 'despensa', 'pendientes', 'notas', 'reglas', 'autobuses'];
 
@@ -1068,7 +917,6 @@
       ]
     };
 
-    let sesionActiva = null;
     let estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
     let filtroDespensa = 'Pendiente';
     let filtroBuses = 'todos';
@@ -1077,137 +925,22 @@
     let notaEditandoFila = null;
     let tempIdCounter = -1;
     let procesandoCola = false;
+    let actualizandoEnCurso = false;
     let overlayTimer = null;
     let overlayDoneTimer = null;
     const confirmacionesLimpiar = {};
 
-    function normalizarCorreo(correo) {
-      return String(correo || '').trim().toLowerCase();
-    }
-
- function buscarConfigPorCorreo(correo) {
-      const lim = normalizarCorreo(correo);
-      if (!lim) return null;
-      for (const [claveCorreo, cfg] of Object.entries(BASES_POR_CORREO)) {
-        if (normalizarCorreo(claveCorreo) === lim && cfg) {
-          return {
-            correo: lim,
-            usuario: String(cfg.usuario || lim).trim(),
-            scopeId: String(cfg.scopeId || `db_${lim.replace(/[^a-z0-9]/g, '_')}`).trim(),
-            apiUrl: String(cfg.apiUrl || '').trim()
-          };
-        }
-      }
-      return null;
-    }
-
-    function getCacheKey() {
-      return `pwa_hogar_cache_${sesionActiva ? sesionActiva.scopeId : 'sin_sesion'}`;
-    }
-
-    function getLastTabKey() {
-      return `pwa_hogar_ultima_seccion_${sesionActiva ? sesionActiva.scopeId : 'sin_sesion'}`;
-    }
-
-    function getOutboxKey() {
-      return `pwa_hogar_outbox_v1_${sesionActiva ? sesionActiva.scopeId : 'sin_sesion'}`;
-    }
-
-    function mostrarErrorLogin(msg) {
-      const el = document.getElementById('loginErrorMsg');
-      if (!el) return;
-      if (!msg) {
-        el.textContent = '';
-        el.classList.add('hidden');
-      } else {
-        el.textContent = msg;
-        el.classList.remove('hidden');
-      }
-    }
-
-    function aplicarEstadoSesionUI() {
-      const loginVista = document.getElementById('vista-login');
-      const appContenido = document.getElementById('appContenido');
-      const btnMenu = document.getElementById('btnHamburguesa');
-
-      if (!sesionActiva) {
-        document.body.classList.add('sin-sesion');
-        cerrarMenuHamburguesa();
-        if (btnMenu) btnMenu.classList.add('hidden');
-        if (appContenido) appContenido.classList.add('hidden');
-        if (loginVista) loginVista.classList.remove('hidden');
-      } else {
-        document.body.classList.remove('sin-sesion');
-        if (btnMenu) btnMenu.classList.remove('hidden');
-        if (loginVista) loginVista.classList.add('hidden');
-        if (appContenido) appContenido.classList.remove('hidden');
-      }
-    }
-
-    async function iniciarSesionConCorreo() {
-      const input = document.getElementById('loginCorreoInput');
-      const correo = normalizarCorreo(input ? input.value : '');
-      mostrarErrorLogin('');
-
-      if (!correo) {
-        mostrarErrorLogin('Escribe tu correo de Google para continuar.');
-        return;
-      }
-
-      const cfg = buscarConfigPorCorreo(correo);
-      if (!cfg) {
-        mostrarErrorLogin('Este correo no tiene una base de datos asignada.');
-        return;
-      }
-
-      iniciarAnimacionEstado('Iniciando sesión...');
-      await new Promise(r => setTimeout(r, 450));
-
-      sesionActiva = cfg;
-      try {
-        localStorage.setItem(STORAGE_SESION_CORREO, cfg.correo);
-      } catch (_) {}
-
-      estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
-      reglaEditandoFila = null;
-      pendienteEditandoFila = null;
-      notaEditandoFila = null;
-
-      aplicarEstadoSesionUI();
-      cambiarTab(obtenerUltimaSeccion(), false);
-      renderHorariosAutobuses(true);
-      finalizarAnimacionEstado('Sesión iniciada correctamente');
-      cargarEstado(false, false);
-    }
-
-    function cerrarSesionApp() {
-      cerrarMenuHamburguesa();
-      sesionActiva = null;
-      estadoApp = { movimientos: [], reglas: [], despensa: [], pendientes: [], notas: [], semanaActual: '' };
-      try {
-        localStorage.removeItem(STORAGE_SESION_CORREO);
-      } catch (_) {}
-      const input = document.getElementById('loginCorreoInput');
-      if (input) input.value = '';
-      mostrarErrorLogin('');
-      actualizarIndicadorCola();
-      aplicarEstadoSesionUI();
-      mostrarToast('Sesión cerrada');
-    }
-
     function guardarUltimaSeccion(tab) {
-      if (!sesionActiva) return;
       try {
         if (SECCIONES.includes(tab)) {
-          localStorage.setItem(getLastTabKey(), tab);
+          localStorage.setItem(LAST_TAB_KEY, tab);
         }
       } catch (_) {}
     }
 
     function obtenerUltimaSeccion() {
-      if (!sesionActiva) return 'avisos';
       try {
-        const saved = localStorage.getItem(getLastTabKey());
+        const saved = localStorage.getItem(LAST_TAB_KEY);
         return SECCIONES.includes(saved) ? saved : 'avisos';
       } catch (_) {
         return 'avisos';
@@ -1215,11 +948,10 @@
     }
 
     function guardarCacheLocal() {
-      if (!sesionActiva) return;
       try {
         if (!Array.isArray(estadoApp.pendientes)) estadoApp.pendientes = [];
         if (!Array.isArray(estadoApp.notas)) estadoApp.notas = [];
-        localStorage.setItem(getCacheKey(), JSON.stringify(estadoApp));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(estadoApp));
       } catch (_) {}
     }
 
@@ -1253,7 +985,7 @@
           box.classList.remove('done');
           label.textContent = 'Actualizando...';
         }, 300);
-      }, 850);
+      }, 900);
     }
 
     function iniciarAnimacionActualizacion() {
@@ -1265,9 +997,8 @@
     }
 
     function leerColaOffline() {
-      if (!sesionActiva) return [];
       try {
-        const raw = localStorage.getItem(getOutboxKey());
+        const raw = localStorage.getItem(OUTBOX_KEY);
         const arr = raw ? JSON.parse(raw) : [];
         return Array.isArray(arr) ? arr : [];
       } catch (_) {
@@ -1276,9 +1007,8 @@
     }
 
     function guardarColaOffline(cola) {
-      if (!sesionActiva) return;
       try {
-        localStorage.setItem(getOutboxKey(), JSON.stringify(cola));
+        localStorage.setItem(OUTBOX_KEY, JSON.stringify(cola));
       } catch (_) {}
       actualizarIndicadorCola();
     }
@@ -1297,14 +1027,13 @@
     }
 
     function encolarAccionOffline(payload) {
-      if (!sesionActiva) return;
       const cola = leerColaOffline();
       cola.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), payload });
       guardarColaOffline(cola);
     }
 
     async function procesarColaOffline() {
-      if (procesandoCola || !navigator.onLine || !sesionActiva) return;
+      if (procesandoCola || !navigator.onLine) return;
       const cola = leerColaOffline();
       if (!cola.length) return;
 
@@ -1341,7 +1070,6 @@
     }
 
     function sincronizarFondo(payload, mensajeError = 'Guardado localmente (se enviará al haber red)', onSuccess = null) {
-      if (!sesionActiva) return;
       if (!navigator.onLine) {
         encolarAccionOffline(payload);
         return;
@@ -1392,7 +1120,6 @@
     }
 
     function toggleMenuHamburguesa(e) {
-      if (!sesionActiva) return;
       if (e) e.stopPropagation();
       const menu = document.getElementById('menuHamburguesa');
       const btn = document.getElementById('btnHamburguesa');
@@ -1404,7 +1131,6 @@
     }
 
     function cambiarTab(tab = null, persistir = true) {
-      if (!sesionActiva) return;
       const destino = SECCIONES.includes(tab) ? tab : obtenerUltimaSeccion();
       SECCIONES.forEach(t => {
         const sec = document.getElementById('vista-' + t);
@@ -1427,7 +1153,6 @@
 
     function actualizarDesdeMenu() {
       cerrarMenuHamburguesa();
-      if (!sesionActiva) return;
       cargarEstado(true, true);
     }
 
@@ -1550,7 +1275,6 @@
     }
 
     function confirmarLimpiar(tipo, btnEl) {
-      if (!sesionActiva) return;
       const mapa = {
         despensa: { fn: limpiarTodaDespensa, count: () => (estadoApp.despensa || []).length },
         pendientes: {
@@ -1598,17 +1322,17 @@
     }
 
     async function apiGet(params = {}) {
-      if (!sesionActiva || !sesionActiva.apiUrl) throw new Error('Sesión no iniciada');
+      if (!CONFIG_APP.apiUrl) throw new Error('API no configurada');
       const qs = new URLSearchParams(params).toString();
-      const res = await fetch(`${sesionActiva.apiUrl}?${qs}`);
+      const res = await fetch(`${CONFIG_APP.apiUrl}?${qs}`, { cache: 'no-store' });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || 'Error de API');
       return data;
     }
 
     async function apiPost(payload) {
-      if (!sesionActiva || !sesionActiva.apiUrl) throw new Error('Sesión no iniciada');
-      const res = await fetch(sesionActiva.apiUrl, {
+      if (!CONFIG_APP.apiUrl) throw new Error('API no configurada');
+      const res = await fetch(CONFIG_APP.apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
@@ -1619,8 +1343,9 @@
     }
 
     async function cargarEstado(forzarRed = false, mostrarAnimacion = false) {
-      if (!sesionActiva) return;
-      const cached = localStorage.getItem(getCacheKey());
+      if (actualizandoEnCurso) return;
+
+      const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
@@ -1632,28 +1357,27 @@
           };
           renderTodo();
         } catch (_) {}
-      } else if (esPerfilSoloLocal()) {
-        renderTodo();
       }
 
-      if (esPerfilSoloLocal()) {
+      if (mostrarAnimacion) {
+        actualizandoEnCurso = true;
+        iniciarAnimacionActualizacion();
+      }
+
+      if (!navigator.onLine) {
         if (mostrarAnimacion) {
-          iniciarAnimacionActualizacion();
-          finalizarAnimacionActualizacion('Actualización Completa');
+          await new Promise(r => setTimeout(r, 350));
+          finalizarAnimacionActualizacion('Sin conexión');
+          actualizandoEnCurso = false;
+        } else {
+          mostrarToast('Sin conexión · Modo offline');
         }
         return;
       }
 
-      if (!navigator.onLine) {
-        mostrarToast('Sin conexión · Modo offline');
-        return;
-      }
-      if (mostrarAnimacion) {
-        iniciarAnimacionActualizacion();
-      }
       try {
         await procesarColaOffline();
-        const data = await apiGet({ action: 'estado', semana: estadoApp.semanaActual || '' });
+        const data = await apiGet({ action: 'estado', semana: estadoApp.semanaActual || '', _t: Date.now() });
         estadoApp = {
           ...estadoApp,
           ...data,
@@ -1663,14 +1387,19 @@
         guardarCacheLocal();
         renderTodo();
         if (mostrarAnimacion) {
+          await new Promise(r => setTimeout(r, 250));
           finalizarAnimacionActualizacion('Actualización Completa');
         }
       } catch (err) {
         if (mostrarAnimacion) {
-          finalizarAnimacionActualizacion('Sin conexión');
+          await new Promise(r => setTimeout(r, 250));
+          finalizarAnimacionActualizacion('Error al actualizar');
+          mostrarToast(err.message || 'No se pudo actualizar');
         } else if (forzarRed) {
-          mostrarToast(err.message);
+          mostrarToast(err.message || 'No se pudo actualizar');
         }
+      } finally {
+        actualizandoEnCurso = false;
       }
     }
 
@@ -1733,7 +1462,6 @@
     }
 
     async function enviarReglaAAvisos(regla, btnEl) {
-      if (!sesionActiva) return;
       const fechaEvento = String(regla.fechaEvento || regla.reglaDia || '').slice(0, 10);
       const mes = /^\d{4}-\d{2}/.test(fechaEvento)
         ? fechaEvento.slice(0, 7)
@@ -1779,7 +1507,6 @@
     }
 
     async function cambiarEstadoMov(fila, estado, conceptoCodificado, btnEl) {
-      if (!sesionActiva) return;
       const concepto = decodeURIComponent(conceptoCodificado || '');
       if (btnEl && estado !== 'Pendiente') {
         btnEl.disabled = true;
@@ -1813,7 +1540,6 @@
     }
 
     async function eliminarMovimiento(fila, btnEl) {
-      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-mov-${fila}`);
       if (tarjeta) {
@@ -1868,7 +1594,6 @@
     }
 
     function toggleCheckDespensa(fila, checked) {
-      if (!sesionActiva) return;
       const nuevoEstado = checked ? 'Comprado' : 'Pendiente';
       estadoApp.despensa = (estadoApp.despensa || []).map(i =>
         i.fila === fila ? { ...i, estado: nuevoEstado } : i
@@ -1887,7 +1612,6 @@
     }
 
     function limpiarTodaDespensa() {
-      if (!sesionActiva) return;
       const items = estadoApp.despensa || [];
       if (!items.length) return;
       const filas = items.map(i => i.fila).filter(f => f > 0);
@@ -1906,7 +1630,6 @@
     }
 
     async function agregarItem() {
-      if (!sesionActiva) return;
       const productoRaw = document.getElementById('prodNombre').value.trim();
       const producto = capitalizarPalabras(productoRaw);
       if (!producto) return mostrarToast('Escribe un producto');
@@ -1955,7 +1678,6 @@
     }
 
     async function borrarItem(fila, btnEl) {
-      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-desp-${fila}`);
       if (tarjeta) {
@@ -2025,7 +1747,6 @@
     }
 
     async function agregarPendiente() {
-      if (!sesionActiva) return;
       const raw = document.getElementById('pendienteTexto').value.trim();
       const texto = capitalizarPalabras(raw);
       if (!texto) return mostrarToast('Escribe un pendiente');
@@ -2104,7 +1825,6 @@
     }
 
     function toggleCheckPendiente(fila, checked) {
-      if (!sesionActiva) return;
       const nuevoEstado = checked ? 'Completado' : 'Pendiente';
       estadoApp.pendientes = (estadoApp.pendientes || []).map(p =>
         p.fila === fila ? { ...p, estado: nuevoEstado } : p
@@ -2122,7 +1842,6 @@
     }
 
     function limpiarTodosPendientes() {
-      if (!sesionActiva) return;
       const items = estadoApp.pendientes || [];
       if (!items.length) return;
       const filas = items.map(p => p.fila).filter(f => f > 0).sort((a, b) => b - a);
@@ -2140,7 +1859,6 @@
     }
 
     async function borrarPendiente(fila, btnEl) {
-      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-pend-${fila}`);
       if (tarjeta) {
@@ -2201,7 +1919,6 @@
     }
 
     async function agregarNota() {
-      if (!sesionActiva) return;
       const raw = document.getElementById('notaTexto').value.trim();
       const texto = capitalizarPalabras(raw);
       if (!texto) return mostrarToast('Escribe una nota');
@@ -2278,7 +1995,6 @@
     }
 
     function limpiarTodasNotas() {
-      if (!sesionActiva) return;
       const items = estadoApp.notas || [];
       if (!items.length) return;
       const filas = items.map(n => n.fila).filter(f => f > 0).sort((a, b) => b - a);
@@ -2296,7 +2012,6 @@
     }
 
     async function borrarNota(fila, btnEl) {
-      if (!sesionActiva) return;
       if (btnEl) btnEl.disabled = true;
       const tarjeta = document.getElementById(`item-nota-${fila}`);
       if (tarjeta) {
@@ -2366,7 +2081,6 @@
     }
 
     async function guardarRegla() {
-      if (!sesionActiva) return;
       const concepto = capitalizarPalabras(document.getElementById('reglaConcepto').value.trim());
       if (!concepto) return mostrarToast('Falta el nombre del evento');
       const fechaEvento = document.getElementById('reglaFecha').value.trim();
@@ -2461,7 +2175,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'hogarapp-offline-v11';
+          const CACHE_NAME = 'hogarapp-offline-v12';
           const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
@@ -2506,7 +2220,6 @@
     })();
 
     window.addEventListener('online', () => {
-      if (!sesionActiva) return;
       mostrarToast('Conexión recuperada');
       procesarColaOffline().then(() => cargarEstado(true, false));
     });
@@ -2516,7 +2229,7 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && sesionActiva) {
+      if (!document.hidden) {
         const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
         renderHorariosAutobuses(enBuses);
         renderPendientes();
@@ -2527,28 +2240,16 @@
     });
 
     setInterval(() => {
-      if (!sesionActiva) return;
       const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
       renderHorariosAutobuses(enBuses);
       renderPendientes();
     }, 60000);
 
     (function init() {
-      try {
-        const correoGuardado = normalizarCorreo(localStorage.getItem(STORAGE_SESION_CORREO));
-        if (correoGuardado) {
-          sesionActiva = buscarConfigPorCorreo(correoGuardado);
-        }
-      } catch (_) {}
-
-      aplicarEstadoSesionUI();
       actualizarIndicadorCola();
-
-      if (sesionActiva) {
-        cambiarTab(obtenerUltimaSeccion(), false);
-        renderHorariosAutobuses(true);
-        cargarEstado(false, false);
-      }
+      cambiarTab(obtenerUltimaSeccion(), false);
+      renderHorariosAutobuses(true);
+      cargarEstado(false, false);
     })();
   </script>
 </body>
