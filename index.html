@@ -1336,13 +1336,18 @@
       return horas * 60 + minutos;
     }
 
-    function enfocarProximoBus(ul, hacerScroll) {
+    function enfocarProximoBus(ul, hacerScroll = true) {
       if (!hacerScroll || !ul) return;
-      const target = ul.querySelector('li.hora-proxima') || ul.querySelector('li');
+      const target = ul.querySelector('li.hora-proxima') || ul.querySelector('li:not(.hora-pasada)') || ul.querySelector('li');
       if (!target) return;
-      requestAnimationFrame(() => {
-        const offset = Math.max(0, target.offsetTop - ul.clientHeight * 0.25);
+      const aplicarScroll = () => {
+        const offset = Math.max(0, target.offsetTop - Math.max(0, (ul.clientHeight - target.offsetHeight) * 0.25));
+        ul.scrollTo({ top: offset, behavior: 'smooth' });
         ul.scrollTop = offset;
+      };
+      requestAnimationFrame(() => {
+        aplicarScroll();
+        setTimeout(aplicarScroll, 60);
       });
     }
 
@@ -1550,7 +1555,8 @@
       renderReglas();
       renderPendientes();
       renderNotas();
-      renderHorariosAutobuses(false);
+      const enBusesRender = document.getElementById('vista-autobuses') && !document.getElementById('vista-autobuses').classList.contains('hidden');
+      renderHorariosAutobuses(Boolean(enBusesRender));
       actualizarIndicadorCola();
     }
 
@@ -2441,7 +2447,7 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
-        renderHorariosAutobuses(enBuses);
+        tickSeguimientoAutobuses(true);
         renderPendientes();
         if (navigator.onLine) {
           procesarColaOffline();
@@ -2449,11 +2455,22 @@
       }
     });
 
+    let ultimoMinutoSeguido = null;
+    function tickSeguimientoAutobuses(forzar = false) {
+      const ahora = new Date();
+      const claveMinuto = `${ahora.getFullYear()}-${ahora.getMonth()}-${ahora.getDate()}-${ahora.getHours()}-${ahora.getMinutes()}`;
+      const vistaBuses = document.getElementById('vista-autobuses');
+      const enBuses = Boolean(vistaBuses && !vistaBuses.classList.contains('hidden'));
+      if (forzar || claveMinuto !== ultimoMinutoSeguido) {
+        ultimoMinutoSeguido = claveMinuto;
+        renderHorariosAutobuses(enBuses);
+      }
+    }
+
     setInterval(() => {
-      const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
-      renderHorariosAutobuses(enBuses);
+      tickSeguimientoAutobuses(false);
       renderPendientes();
-    }, 60000);
+    }, 1000);
 
     (function init() {
       actualizarIndicadorCola();
