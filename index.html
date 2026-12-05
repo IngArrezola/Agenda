@@ -1341,14 +1341,17 @@
       const target = ul.querySelector('li.hora-proxima') || ul.querySelector('li:not(.hora-pasada)') || ul.querySelector('li');
       if (!target) return;
 
-      const alinearAlSiguiente = () => {
-        const offset = Math.max(0, target.offsetTop - ul.offsetTop);
-        ul.scrollTop = offset;
+      const centrarEnLista = () => {
+        const ulRect = ul.getBoundingClientRect();
+        const liRect = target.getBoundingClientRect();
+        const objetivo = ul.scrollTop + (liRect.top - ulRect.top) - Math.max(0, (ul.clientHeight - target.offsetHeight) * 0.2);
+        ul.scrollTop = Math.max(0, objetivo);
       };
 
+      centrarEnLista();
       requestAnimationFrame(() => {
-        alinearAlSiguiente();
-        setTimeout(alinearAlSiguiente, 50);
+        centrarEnLista();
+        setTimeout(centrarEnLista, 60);
       });
     }
 
@@ -1557,8 +1560,7 @@
       renderReglas();
       renderPendientes();
       renderNotas();
-      const enBusesRender = document.getElementById('vista-autobuses') && !document.getElementById('vista-autobuses').classList.contains('hidden');
-      renderHorariosAutobuses(Boolean(enBusesRender));
+      renderHorariosAutobuses(false);
       actualizarIndicadorCola();
     }
 
@@ -2449,7 +2451,7 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         const enBuses = !document.getElementById('vista-autobuses').classList.contains('hidden');
-        tickSeguimientoAutobuses(true);
+        renderHorariosAutobuses(enBuses);
         renderPendientes();
         if (navigator.onLine) {
           procesarColaOffline();
@@ -2457,24 +2459,29 @@
       }
     });
 
-    let ultimoMinutoSeguido = null;
-    function tickSeguimientoAutobuses(forzar = false) {
+    let _ultimoMinutoBus = null;
+    function refrescarSeguimientoBuses(forzarScroll = false) {
       const ahora = new Date();
-      const claveMinuto = `${ahora.getFullYear()}-${ahora.getMonth()}-${ahora.getDate()}-${ahora.getHours()}-${ahora.getMinutes()}`;
+      const clave = `${ahora.getFullYear()}-${ahora.getMonth()}-${ahora.getDate()}-${ahora.getHours()}-${ahora.getMinutes()}`;
       const vistaBuses = document.getElementById('vista-autobuses');
       const enBuses = Boolean(vistaBuses && !vistaBuses.classList.contains('hidden'));
-      if (forzar || claveMinuto !== ultimoMinutoSeguido) {
-        ultimoMinutoSeguido = claveMinuto;
-        renderHorariosAutobuses(enBuses);
+      if (forzarScroll || clave !== _ultimoMinutoBus) {
+        _ultimoMinutoBus = clave;
+        renderHorariosAutobuses(enBuses || forzarScroll);
       } else if (enBuses) {
         enfocarProximoBus(document.getElementById('listaTecoman'), true);
         enfocarProximoBus(document.getElementById('listaMadrid'), true);
       }
     }
-    
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        refrescarSeguimientoBuses(true);
+      }
+    });
 
     setInterval(() => {
-      tickSeguimientoAutobuses(false);
+      refrescarSeguimientoBuses(false);
       renderPendientes();
     }, 1000);
 
