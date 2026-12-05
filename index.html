@@ -1342,15 +1342,14 @@
       if (!target) return;
 
       const alinearAlSiguiente = () => {
-        // Coloca el próximo autobús justo arriba en la lista visible (como en la vista de Próximos)
         const offset = Math.max(0, target.offsetTop - ul.offsetTop);
         ul.scrollTop = offset;
       };
 
-      alinearAlSiguiente();
-      requestAnimationFrame(alinearAlSiguiente);
-      setTimeout(alinearAlSiguiente, 50);
-      setTimeout(alinearAlSiguiente, 180);
+      requestAnimationFrame(() => {
+        alinearAlSiguiente();
+        setTimeout(alinearAlSiguiente, 50);
+      });
     }
 
     function renderColumnaBus(horas, ulId, sigId, cuentaId, hacerScroll = false) {
@@ -2472,7 +2471,7 @@
         enfocarProximoBus(document.getElementById('listaMadrid'), true);
       }
     }
-    }
+    
 
     setInterval(() => {
       tickSeguimientoAutobuses(false);
