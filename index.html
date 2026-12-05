@@ -81,6 +81,14 @@
       gap: 8px;
       max-width: 100%;
     }
+    body.sin-sesion header {
+      background: transparent;
+      border-bottom-color: transparent;
+      justify-content: flex-end;
+    }
+    body.sin-sesion .brand {
+      display: none;
+    }
     .brand {
       display: flex;
       align-items: center;
@@ -178,9 +186,49 @@
     .login-wrap {
       min-height: calc(100vh - 84px);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px 0;
+      gap: 18px;
+      padding: 14px 0 20px;
+    }
+    .login-hero {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      padding: 4px 8px 0;
+    }
+    .login-emblem {
+      position: relative;
+      width: 98px;
+      height: 98px;
+      border-radius: 24px;
+      background: radial-gradient(circle at 30% 25%, rgba(74, 222, 128, 0.24), rgba(56, 189, 248, 0.12) 60%, rgba(30, 41, 59, 0.92) 100%);
+      border: 1.5px solid rgba(74, 222, 128, 0.48);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 28px rgba(34, 197, 94, 0.18);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .login-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .login-tagline {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      line-height: 1.35;
+      color: var(--text);
+      max-width: 24ch;
+      overflow-wrap: anywhere;
     }
     .login-card {
       width: 100%;
@@ -783,6 +831,23 @@
   <main>
     <!-- PANTALLA DE INICIO DE SESIÓN CON CUENTA DE GOOGLE -->
     <section id="vista-login" class="login-wrap hidden">
+      <div class="login-hero">
+        <div class="login-emblem" aria-hidden="true">
+          <img
+            src="https://ingarrezola.github.io/HogarApp/img/HogarApp.jpeg"
+            alt="HogarApp"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+          />
+          <svg style="display:none;" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+            <path d="M9 14h6"></path>
+            <path d="M10 14l1 4h3l1-4"></path>
+          </svg>
+        </div>
+        <p class="login-tagline">Tu Espacio Del Hogar Organizado</p>
+      </div>
+
       <div class="login-card">
         <h2 class="login-title">Inicia Sesión Con Tu Correo</h2>
         <p class="login-sub">Ingresa Tu Correo para Vincular Tu Base De Datos.</p>
@@ -988,9 +1053,9 @@
         apiUrl: 'https://script.google.com/macros/s/AKfycbxqDp8tzHDKy5SH64Vf2eP_6BMRVotBVJNuIS9GGJBhBdD1KwVbyfn_Ucxf9ExsZiOgfQ/exec'
       }
       // Ejemplo para otro usuario:
-      // 'juanito@gmail.com': {
-      //   usuario: 'Juanito',
-      //   scopeId: 'db_juanito',
+      // 'Yomari@gmail.com': {
+      //   usuario: 'Yomari',
+      //   scopeId: 'db_Yomari',
       //   apiUrl: 'https://script.google.com/macros/s/URL_WEBAPP_DE_JUANITO/exec'
       // }
     };
@@ -1079,11 +1144,13 @@
       const btnMenu = document.getElementById('btnHamburguesa');
 
       if (!sesionActiva) {
+        document.body.classList.add('sin-sesion');
         cerrarMenuHamburguesa();
         if (btnMenu) btnMenu.classList.add('hidden');
         if (appContenido) appContenido.classList.add('hidden');
         if (loginVista) loginVista.classList.remove('hidden');
       } else {
+        document.body.classList.remove('sin-sesion');
         if (btnMenu) btnMenu.classList.remove('hidden');
         if (loginVista) loginVista.classList.add('hidden');
         if (appContenido) appContenido.classList.remove('hidden');
@@ -1412,8 +1479,8 @@
 
       let horas = parseInt(matchHora[1], 10);
       const minutos = parseInt(matchHora[2], 10) || 0;
-      const esPm = /\bp\s*\.?\s*m\s*\.?\b/.test(texto);
-      const esAm = /\ba\s*\.?\s*m\s*\.?\b/.test(texto);
+      const esPm = /p\s*\.?\s*m\s*\.?/.test(texto);
+      const esAm = /a\s*\.?\s*m\s*\.?/.test(texto);
 
       if (esPm && horas !== 12) horas += 12;
       if (esAm && horas === 12) horas = 0;
