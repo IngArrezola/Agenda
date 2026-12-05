@@ -1340,15 +1340,17 @@
       if (!hacerScroll || !ul) return;
       const target = ul.querySelector('li.hora-proxima') || ul.querySelector('li:not(.hora-pasada)') || ul.querySelector('li');
       if (!target) return;
-      const aplicarScroll = () => {
-        const offset = Math.max(0, target.offsetTop - Math.max(0, (ul.clientHeight - target.offsetHeight) * 0.25));
-        ul.scrollTo({ top: offset, behavior: 'smooth' });
+
+      const alinearAlSiguiente = () => {
+        // Coloca el próximo autobús justo arriba en la lista visible (como en la vista de Próximos)
+        const offset = Math.max(0, target.offsetTop - ul.offsetTop);
         ul.scrollTop = offset;
       };
-      requestAnimationFrame(() => {
-        aplicarScroll();
-        setTimeout(aplicarScroll, 60);
-      });
+
+      alinearAlSiguiente();
+      requestAnimationFrame(alinearAlSiguiente);
+      setTimeout(alinearAlSiguiente, 50);
+      setTimeout(alinearAlSiguiente, 180);
     }
 
     function renderColumnaBus(horas, ulId, sigId, cuentaId, hacerScroll = false) {
@@ -1408,15 +1410,16 @@
     }
 
     function renderHorariosAutobuses(hacerScroll = true) {
-      renderColumnaBus(HORARIOS_AUTOBUSES.tecoman, 'listaTecoman', 'sigTecoman', 'cuentaTecoman', hacerScroll);
-      renderColumnaBus(HORARIOS_AUTOBUSES.madrid, 'listaMadrid', 'sigMadrid', 'cuentaMadrid', hacerScroll);
+      const vistaBuses = document.getElementById('vista-autobuses');
+      const visible = hacerScroll || Boolean(vistaBuses && !vistaBuses.classList.contains('hidden'));
+      renderColumnaBus(HORARIOS_AUTOBUSES.tecoman, 'listaTecoman', 'sigTecoman', 'cuentaTecoman', visible);
+      renderColumnaBus(HORARIOS_AUTOBUSES.madrid, 'listaMadrid', 'sigMadrid', 'cuentaMadrid', visible);
       const horaEl = document.getElementById('horaActualBuses');
       if (horaEl) {
         const ahora = new Date();
         horaEl.textContent = `Hora actual: ${ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
       }
     }
-
     function confirmarLimpiar(tipo, btnEl) {
       const mapa = {
         despensa: { fn: limpiarTodaDespensa, count: () => (estadoApp.despensa || []).length },
@@ -2464,7 +2467,11 @@
       if (forzar || claveMinuto !== ultimoMinutoSeguido) {
         ultimoMinutoSeguido = claveMinuto;
         renderHorariosAutobuses(enBuses);
+      } else if (enBuses) {
+        enfocarProximoBus(document.getElementById('listaTecoman'), true);
+        enfocarProximoBus(document.getElementById('listaMadrid'), true);
       }
+    }
     }
 
     setInterval(() => {
