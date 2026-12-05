@@ -1085,16 +1085,16 @@
       return String(correo || '').trim().toLowerCase();
     }
 
-    function buscarConfigPorCorreo(correo) {
+ function buscarConfigPorCorreo(correo) {
       const lim = normalizarCorreo(correo);
       if (!lim) return null;
       for (const [claveCorreo, cfg] of Object.entries(BASES_POR_CORREO)) {
-        if (normalizarCorreo(claveCorreo) === lim && cfg && cfg.apiUrl) {
+        if (normalizarCorreo(claveCorreo) === lim && cfg) {
           return {
             correo: lim,
             usuario: String(cfg.usuario || lim).trim(),
             scopeId: String(cfg.scopeId || `db_${lim.replace(/[^a-z0-9]/g, '_')}`).trim(),
-            apiUrl: String(cfg.apiUrl).trim()
+            apiUrl: String(cfg.apiUrl || '').trim()
           };
         }
       }
@@ -1621,16 +1621,29 @@
     async function cargarEstado(forzarRed = false, mostrarAnimacion = false) {
       if (!sesionActiva) return;
       const cached = localStorage.getItem(getCacheKey());
-      if (cached && !forzarRed) {
-        const parsed = JSON.parse(cached);
-        estadoApp = {
-          ...estadoApp,
-          ...parsed,
-          pendientes: Array.isArray(parsed.pendientes) ? parsed.pendientes : [],
-          notas: Array.isArray(parsed.notas) ? parsed.notas : []
-        };
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          estadoApp = {
+            ...estadoApp,
+            ...parsed,
+            pendientes: Array.isArray(parsed.pendientes) ? parsed.pendientes : [],
+            notas: Array.isArray(parsed.notas) ? parsed.notas : []
+          };
+          renderTodo();
+        } catch (_) {}
+      } else if (esPerfilSoloLocal()) {
         renderTodo();
       }
+
+      if (esPerfilSoloLocal()) {
+        if (mostrarAnimacion) {
+          iniciarAnimacionActualizacion();
+          finalizarAnimacionActualizacion('Actualización Completa');
+        }
+        return;
+      }
+
       if (!navigator.onLine) {
         mostrarToast('Sin conexión · Modo offline');
         return;
