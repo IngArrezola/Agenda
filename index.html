@@ -130,17 +130,9 @@
     }
 
     .cola-badge {
-      display: none;
-      font-size: 0.65rem;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.22);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      font-weight: 700;
-      flex-shrink: 0;
+      display: none !important;
     }
-    .cola-badge.visible { display: inline-block; }
+    .cola-badge.visible { display: none !important; }
 
     .btn {
       border: none;
@@ -1158,14 +1150,8 @@
     function actualizarIndicadorCola() {
       const badge = document.getElementById('badgeColaSync');
       if (!badge) return;
-      const n = leerColaOffline().length;
-      if (n > 0) {
-        badge.textContent = `${n} pend.`;
-        badge.classList.add('visible');
-      } else {
-        badge.textContent = '';
-        badge.classList.remove('visible');
-      }
+      badge.textContent = '';
+      badge.classList.remove('visible');
     }
 
     function encolarAccionOffline(payload) {
