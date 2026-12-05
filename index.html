@@ -96,9 +96,9 @@
       align-items: center;
       gap: 14px;
       max-width: 320px;
-      transform: translate3d(0, 8px, 0);
-      opacity: 0;
-      animation: entradaBienvenida 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      transition: transform 0.28s ease-out, opacity 0.28s ease-out;
       will-change: transform, opacity;
     }
     .welcome-splash.ocultar .welcome-contenido {
@@ -2475,7 +2475,14 @@
     }
 
     (function initPwa() {
-      if (location.protocol === 'https:') {
+      const esStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true;
+
+      // En PWA instalado en Android, omitir el manifest dinámico evita que Chrome/Android
+      // muestre su splash nativo con la imagen grande antes del HTML.
+      if (location.protocol === 'https:' && !esStandalone) {
         const manifest = {
           name: 'HogarApp',
           short_name: 'HogarApp',
@@ -2483,8 +2490,7 @@
           scope: 'https://ingarrezola.github.io/HogarApp/',
           display: 'standalone',
           background_color: '#0f172a',
-          theme_color: '#0f172a',
-          icons: []
+          theme_color: '#0f172a'
         };
         const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
         const link = document.createElement('link');
@@ -2495,7 +2501,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'hogarapp-offline-v16';
+          const CACHE_NAME = 'hogarapp-offline-v17';
           const URLS_BASE = ['./', './index.html', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
